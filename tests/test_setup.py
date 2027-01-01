@@ -1,0 +1,156 @@
+"""Offline-only checks for fresh and existing CFS/KAMP profiles."""
+from pathlib import Path
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+import sys
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "scripts"))
+import setup
+
+
+class Installer(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.cfg = self.root / "usr/data/printer_data/config"
+        self.cfg.mkdir(parents=True)
+        self.extras = self.root / "usr/share/klipper/klippy/extras"
+        self.extras.mkdir(parents=True)
+        self.printer = self.cfg / "printer.cfg"
+        self.macros = self.cfg / "gcode_macro.cfg"
+        self.moon = self.cfg / "moonraker.conf"
+        self.kamp = self.cfg / "Helper-Script/KAMP"
+        self.printer.write_text("[include gcode_macro.cfg]\n[include box.cfg]\n[printer]\n")
+        self.macros.write_text("""[gcode_macro START_PRINT]
+gcode:
+  CX_PRINT_DRAW_ONE_LINE
+
+[gcode_macro PRINT_PREPARED]
+gcode:
+  SET_GCODE_VARIABLE MACRO=START_PRINT VARIABLE=prepare VALUE=1
+  {action_respond_info("print prepared")}
+
+[gcode_macro END_PRINT_NO_M84]
+gcode:
+  BOX_END
+  BOX_END_PRINT
+  Qmode_exit
+""")
+        (self.cfg / "box.cfg").touch()
+        self.moon.write_text("[server]\nport: 7125\n[file_manager]\nenable_object_processing: False\n")
+
+    def command(self, *args, state="standby", expected=0, keys=""):
+        env = dict(os.environ, K1MC_ROOT=str(self.root), K1MC_PRINT_STATE=state)
+        run = subprocess.run(["sh", "helper.sh", *args], input=keys, text=True,
+                             cwd=REPO, env=env, capture_output=True)
+        self.assertEqual(run.returncode, expected, run.stderr)
+        return run.stdout
+
+    def files(self):
+        return {p: p.read_bytes() for p in self.cfg.rglob("*") if p.is_file()}
+
+    def test_complete_cycle(self):
+        original = self.files()
+        self.assertIn("Preflight passed", self.command("check"))
+        self.assertEqual(original, self.files())
+        self.command("install", "--ssh")
+        self.assertEqual(self.printer.read_text().count("[cfs_afc_bridge]"), 1)
+        self.assertLess(self.printer.read_text().index("[cfs_afc_bridge]"),
+                        self.printer.read_text().index("[include box.cfg]"))
+        self.assertLess(self.printer.read_text().index("[include box.cfg]"),
+                        self.printer.read_text().index("[include cfs_tool_skip.cfg]"))
+        self.assertNotIn("[include klipper_backup.cfg]", self.printer.read_text())
+        self.assertIn("[include ssh_rescue.cfg]", self.printer.read_text())
+        self.assertNotIn("\n[gcode_macro START_PRINT]", self.macros.read_text())
+        self.assertIn("CFS_PRECHECK_FILAMENT", (self.kamp / "Start_Print.cfg").read_text())
+        self.assertIn("enable_object_processing: True", self.moon.read_text())
+        self.assertIn("primary_branch: k1-cfs", self.moon.read_text())
+        self.assertIn("origin: " + setup.ORIGIN, self.moon.read_text())
+        self.assertIn("is_system_service: False", self.moon.read_text())
+        self.assertEqual(self.moon.read_text().count("[update_manager]"), 1)
+        self.assertTrue((self.extras / "cfs_afc_bridge.py").is_symlink())
+        installed = self.files()
+        self.assertIn("Already up to date", self.command("install"))
+        self.assertEqual(self.files(), installed)
+        self.command("uninstall")
+        self.assertEqual(original, self.files())
+        self.assertFalse(any(self.extras.iterdir()))
+
+    def test_menu(self):
+        original = self.files()
+        output = self.command(keys="1\n5\n3\nn\nn\nn\nn\nn\nn\n0\n")
+        self.assertIn("K1 Max CFS Mod", output)
+        self.assertIn("machine_start_gcode.txt", output)
+        self.assertEqual(original, self.files())
+        self.command(keys="3\nn\nn\nn\nn\ny\ny\n0\n")
+        self.assertIn("[update_manager K1-Max-CFS-Mod]", self.moon.read_text())
+        self.command(keys="6\ny\n0\n")
+        self.assertEqual(original, self.files())
+
+    def test_existing_setup(self):
+        self.kamp.mkdir(parents=True)
+        settings = self.kamp / "KAMP_Settings.cfg"
+        settings.write_text("[respond]\n" + (REPO / "files/kamp/KAMP_Settings.cfg").read_text()
+                            .replace("variable_mesh_margin: 0", "variable_mesh_margin: 4"))
+        (self.kamp / "Start_Print.cfg").write_text("original")
+        self.printer.write_text("[virtual_pins]\n[include Helper-Script/KAMP/KAMP_Settings.cfg]\n"
+                                "[cfs_afc_bridge]\nrestore_temp: False\n" + self.printer.read_text())
+        self.macros.write_text(self.macros.read_text().replace("[gcode_macro START_PRINT]", "# [gcode_macro START_PRINT]"))
+        self.moon.write_text(self.moon.read_text() + "\n[update_manager]\n[update_manager fluidd]\ntype: web\n")
+        original = self.files()
+        self.command("install")
+        self.assertIn("variable_mesh_margin: 4", settings.read_text())
+        self.assertIn("restore_temp: False", self.printer.read_text())
+        self.assertIn("[update_manager fluidd]", self.moon.read_text())
+        self.assertEqual(self.moon.read_text().count("[update_manager]"), 1)
+        self.assertEqual(self.printer.read_text().count("[virtual_pins]"), 1)
+        self.command("uninstall")
+        self.assertEqual(original, self.files())
+
+    def test_blocked(self):
+        original = self.files()
+        for state in ("unknown", "printing", "paused", "error"):
+            self.command("install", state=state, expected=1)
+        self.assertEqual(original, self.files())
+        self.printer.write_text(self.printer.read_text() + "[include Helper-Script/M600-support.cfg]\n")
+        self.command("install", expected=1)
+        self.assertFalse(any(self.extras.iterdir()))
+        self.command("stack", expected=1)
+
+    def test_preserve_local_changes(self):
+        self.command("install")
+        self.printer.write_text(self.printer.read_text() + "# user change\n")
+        original = self.files()
+        self.command("uninstall", expected=1)
+        self.assertEqual(original, self.files())
+
+    def test_backup_requires_configuration(self):
+        folder = self.root / "usr/data/klipper-backup"
+        folder.mkdir()
+        (folder / "script.sh").touch()
+        (folder / ".env").write_bytes((REPO / "scripts/klipper-backup.env.example").read_bytes())
+        self.command("install", "--backup", expected=1)
+        self.assertFalse(any(self.extras.iterdir()))
+
+    def test_options(self):
+        (self.cfg / "helixscreen").mkdir()
+        settings = self.cfg / "helixscreen/settings.json"
+        settings.write_text('{"display":{"gcode_render_mode":1},"other":42}')
+        tz = self.root / "usr/share/zoneinfo/Europe/Berlin"
+        tz.parent.mkdir(parents=True)
+        tz.touch()
+        self.command("install", "--helixscreen", "--timezone")
+        self.assertEqual(json.loads(settings.read_text())["display"]["gcode_render_mode"], 3)
+        self.assertEqual(json.loads(settings.read_text())["other"], 42)
+        self.assertTrue((self.root / "etc/localtime").is_symlink())
+        self.command("uninstall")
+        self.assertEqual(json.loads(settings.read_text())["display"]["gcode_render_mode"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

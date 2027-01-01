@@ -1,0 +1,32 @@
+# Sources
+
+This is an unofficial community project. It is not endorsed by Creality,
+Guilouz or the other upstream maintainers.
+
+- [Guilouz Wiki](https://github.com/Guilouz/Creality-Helper-Script-Wiki)
+  is the GitHub parent. The original documentation remains in the fork's
+  main branch.
+- [Guilouz Creality Helper Script](https://github.com/Guilouz/Creality-Helper-Script/tree/b46787a61b3ce2f04ec04d115a73a46c26814057)
+  supplies KAMP adaptive meshing, line purge, smart park, settings,
+  virtual pins, G-code shell commands, service scripts and supervisor
+  support. The original copyright notices are retained. The standalone
+  menu replaces the multi-model installer. The web stack uses pinned
+  downloads instead of embedding the binaries. The Moonraker configuration
+  is specific to this profile.
+- [cmtergomes CFS KAMP](https://github.com/cmtergomes/Creality-K1-CFS-KAMP/tree/d11eb78bf0a6fffe4731626af265923ce983414e)
+  supplies the adaptive start sequence. The verified original SHA-256 is
+  `ea1648384a08fc06c9949e5ab2da9c6798ca40b87baaf24cf24d5c5c2c29d983`.
+  The upstream standalone installer expects KAMP to be installed already.
+  This integration supplies the required KAMP components itself.
+- [StofflHD K1-Max-CFS](https://github.com/StofflHD/K1-Max-CFS/tree/b4d72c888ee2dfa95bcbce457d9ea0c81d80b7c1)
+  supplies the modified START_PRINT, empty-slot precheck, AFC bridge,
+  temperature recovery, SSH recovery, backup macro and OrcaSlicer examples.
+  The merged KAMP file uses the K1-Max-CFS variant with the precheck applied.
+  The installer places shared sections in printer.cfg to avoid duplicate
+  declarations. It applies the PRINT_PREPARED and END_PRINT changes directly.
+- [Fluidd](https://github.com/fluidd-core/fluidd/releases/tag/v1.38.2)
+  and [Klipper-Backup](https://github.com/Staubgeborener/klipper-backup)
+  are separate projects. They are fetched only when requested.
+
+The GPLv3 license applies to the Helper Script components. Third-party
+components retain their respective notices and terms.

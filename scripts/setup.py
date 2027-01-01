@@ -1,0 +1,417 @@
+"""Install the CFS-only profile. Python 3.8, standard library only."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import fcntl
+import urllib.request
+
+REPO = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("K1MC_ROOT", "/")).resolve()
+TEST = "K1MC_ROOT" in os.environ
+if TEST and ROOT == Path("/"):
+    raise SystemExit("Invalid test root")
+DATA = ROOT / "usr/data"
+CFG = DATA / "printer_data/config"
+EXTRAS = ROOT / "usr/share/klipper/klippy/extras"
+KAMP = CFG / "Helper-Script/KAMP"
+PRINTER = CFG / "printer.cfg"
+MACROS = CFG / "gcode_macro.cfg"
+MOON = CFG / "moonraker.conf"
+BACKUPS = DATA / "K1-Max-CFS-Mod-backup"
+STATE = BACKUPS / "installed.json"
+ORIGIN = "https://github.com/StofflHD/K1-Max-CFS-Mod.git"
+BRANCH = "k1-cfs"
+NAME = "K1-Max-CFS-Mod"
+MODULES = ("virtual_pins.py", "gcode_shell_command.py", "cfs_afc_bridge.py")
+KAMP_FILES = ("Start_Print.cfg", "Adaptive_Meshing.cfg", "Line_Purge.cfg", "Smart_Park.cfg")
+START = "[gcode_macro START_PRINT]"
+BRIDGE = "[cfs_afc_bridge]"
+BOX = "[include box.cfg]"
+SETTINGS = "[include Helper-Script/KAMP/KAMP_Settings.cfg]"
+UPDATE = "[update_manager K1-Max-CFS-Mod]"
+RESET = "SET_GCODE_VARIABLE MACRO=START_PRINT VARIABLE=skip_first_tool VALUE=0"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def query(path):
+    with urllib.request.urlopen("http://127.0.0.1:7125/" + path, timeout=5) as response:
+        return json.load(response)["result"]
+
+
+def print_state():
+    if TEST:
+        return os.environ.get("K1MC_PRINT_STATE", "unknown")
+    try:
+        return query("printer/objects/query?print_stats=state")["status"]["print_stats"]["state"]
+    except (OSError, KeyError, ValueError, TypeError):
+        return "unknown"
+
+
+def idle():
+    state = print_state()
+    require(state in ("standby", "complete", "cancelled"),
+            "Cannot confirm an idle printer (state: %s)." % state)
+
+
+def check_git():
+    if TEST:
+        return
+    require(REPO == DATA / NAME, "Install the checkout in /usr/data/" + NAME)
+    for args, expected in ((["remote", "get-url", "origin"], ORIGIN),
+                           (["symbolic-ref", "--short", "HEAD"], BRANCH),
+                           (["status", "--porcelain"], "")):
+        actual = subprocess.check_output(["git", "-C", str(REPO)] + args, text=True).strip()
+        require(actual == expected, "Check the Git origin, branch and local changes.")
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def sections(text, title):
+    pattern = r"(?m)^[ \t]*" + re.escape(title) + r"[ \t]*(?:[#;].*)?$"
+    starts = list(re.finditer(pattern, text, re.I))
+    require(len(starts) <= 1, "Duplicate section: " + title)
+    if not starts:
+        return None
+    start = starts[0].start()
+    next_header = re.search(r"(?m)^[ \t]*\[", text[starts[0].end():])
+    end = starts[0].end() + next_header.start() if next_header else len(text)
+    return start, end
+
+
+def section(text, title):
+    bounds = sections(text, title)
+    require(bounds, "Missing section: " + title)
+    return text[slice(*bounds)]
+
+
+def replace(text, title, value):
+    start, end = sections(text, title)
+    return text[:start] + value + text[end:]
+
+
+def enable_macro(text, title, before, after):
+    body = section(text, title)
+    if after in body:
+        return text
+    require(body.count(before) == 1, "Unsupported macro layout: " + title)
+    return replace(text, title, body.replace(before, after))
+
+
+def macros(text):
+    if sections(text, START):
+        body = section(text, START)
+        require("gcode:" in body and "CX_PRINT_DRAW_ONE_LINE" in body,
+                "Custom START_PRINT detected. Review it before installation.")
+        text = replace(text, START, "".join("# " + line if line.strip() else line
+                                             for line in body.splitlines(True)))
+    prepared = "[gcode_macro PRINT_PREPARED]"
+    body = section(text, prepared)
+    if "print prepared (ignored - full preparation will run)" not in body:
+        original = 'SET_GCODE_VARIABLE MACRO=START_PRINT VARIABLE=prepare VALUE=1'
+        require(body.count(original) == 1, "Unsupported PRINT_PREPARED layout.")
+        text = replace(text, prepared, body.replace(original, "# Original: " + original).replace(
+            '{action_respond_info("print prepared")}',
+            '{action_respond_info("print prepared (ignored - full preparation will run)")}'))
+    return enable_macro(text, "[gcode_macro END_PRINT_NO_M84]", "  BOX_END\n",
+                        "  " + RESET + "\n  BOX_END\n")
+
+
+def printer(text, options):
+    require(sections(text, BOX), "Missing [include box.cfg].")
+    require(not re.search(r"(?im)^\s*\[include .*M600-support.*\]", text),
+            "Remove M600 Support before installing. It conflicts with CFS RESUME.")
+    require(not sections(text, START), "Custom START_PRINT in printer.cfg.")
+    require(sections(text, "[include gcode_macro.cfg]"), "Missing gcode_macro.cfg include.")
+    for title in ("[virtual_pins]", "[respond]", SETTINGS):
+        if not sections(text, title):
+            text = title + "\n" + text
+    if not sections(text, "[exclude_object]"):
+        text = "[exclude_object]\n" + text
+    # Keep manual bridge options, even if the old block is below box.cfg.
+    bridge = section(text, BRIDGE) if sections(text, BRIDGE) else BRIDGE + "\n"
+    if sections(text, BRIDGE):
+        text = replace(text, BRIDGE, "")
+    text = re.sub(r"(?m)^# (?:>>>|<<<) K1-Max-CFS:.*\n|^# must come (?:BEFORE|AFTER) box\.cfg .*\n", "", text)
+    includes = ["cfs_tool_skip.cfg", "cfs_slots.cfg"]
+    for name in ("ssh_rescue.cfg", "klipper_backup.cfg"):
+        if name in options or sections(text, "[include %s]" % name):
+            includes.append(name)
+    for name in includes:
+        title = "[include %s]" % name
+        if sections(text, title):
+            text = re.sub(r"(?m)^[ \t]*" + re.escape(title) + r"[ \t]*(?:#.*)?\n", "", text)
+    anchor = re.search(r"(?m)^\[include box\.cfg\][ \t]*(?:#.*)?$", text)
+    require(anchor, "Unsupported box.cfg include.")
+    lines = "".join("[include %s]\n" % f for f in includes)
+    return text[:anchor.start()] + bridge.rstrip() + "\n" + BOX + "\n" + lines.rstrip() + text[anchor.end():]
+
+
+def moonraker(text):
+    if not sections(text, "[update_manager]"):
+        text = text.rstrip() + "\n\n[update_manager]\nenable_system_updates: False\n"
+    if not sections(text, "[file_manager]"):
+        text = text.rstrip() + "\n\n[file_manager]\n"
+    body = section(text, "[file_manager]")
+    setting = r"(?im)^[ \t]*enable_object_processing[ \t]*[:=].*$"
+    if re.search(setting, body):
+        body = re.sub(setting, "enable_object_processing: True", body)
+    else:
+        body = body.rstrip() + "\nenable_object_processing: True\n\n"
+    text = replace(text, "[file_manager]", body)
+    block = ("%s\ntype: git_repo\nchannel: dev\npath: /usr/data/%s\norigin: %s\n"
+             "primary_branch: %s\nis_system_service: False\n" % (UPDATE, NAME, ORIGIN, BRANCH))
+    if sections(text, UPDATE):
+        end = sections(text, UPDATE)[1]
+        return replace(text, UPDATE, block + ("\n" if end < len(text) else ""))
+    return text.rstrip() + "\n\n" + block
+
+
+def plan(args):
+    for path in (PRINTER, MACROS, CFG / "box.cfg", MOON):
+        require(path.is_file(), "Missing: " + str(path))
+    require(EXTRAS.is_dir(), "Klipper extras directory missing.")
+    options = set()
+    if args.ssh:
+        options.add("ssh_rescue.cfg")
+    if args.backup:
+        options.add("klipper_backup.cfg")
+        env = DATA / "klipper-backup/.env"
+        require((DATA / "klipper-backup/script.sh").is_file() and env.is_file(),
+                "Configure Klipper-Backup first. See the backup option in the menu.")
+        values = dict(re.findall(r"(?m)^(github_(?:token|username|repository))=(.+)$", read(env)))
+        for key in ("github_token", "github_username", "github_repository"):
+            value = values.get(key, "").strip().strip("\"'")
+            require(value and not value.startswith(("DEIN_", "YOUR_")),
+                    "Complete the private backup settings before enabling automatic uploads.")
+        require(not (CFG / ".git").exists(), "Existing configuration Git directory. Review before enabling backup.")
+    updated = printer(read(PRINTER), options)
+    files = {PRINTER: updated.encode(), MACROS: macros(read(MACROS)).encode(),
+             MOON: moonraker(read(MOON)).encode()}
+    for name in MODULES:
+        path = EXTRAS / name
+        if name != "cfs_afc_bridge.py" and path.is_file():
+            continue
+        if name == "cfs_afc_bridge.py" and path.is_file() and not path.is_symlink():
+            require(path.read_bytes() == (REPO / "klippy/extras" / name).read_bytes(),
+                    "Existing bridge differs. Save it before installing.")
+        files[path] = REPO / "klippy/extras" / name
+    for name in KAMP_FILES:
+        files[KAMP / name] = REPO / "files/kamp" / name
+    settings = KAMP / "KAMP_Settings.cfg"
+    if not settings.exists():
+        files[settings] = (REPO / "files/kamp/KAMP_Settings.cfg").read_bytes()
+    else:
+        existing = read(settings)
+        if sections(existing, "[respond]"):
+            files[settings] = re.sub(r"(?m)^\[respond\].*\n", "", existing).encode()
+        for name in KAMP_FILES:
+            require(sections(read(settings), "[include %s]" % name),
+                    "Missing KAMP include: " + name)
+    for name in ("cfs_tool_skip.cfg", "cfs_slots.cfg", "ssh_rescue.cfg", "klipper_backup.cfg"):
+        if sections(updated, "[include %s]" % name):
+            files[CFG / name] = REPO / "config" / name
+    if args.helixscreen:
+        path = CFG / "helixscreen/settings.json"
+        data = json.loads(read(path))
+        data.setdefault("display", {})["gcode_render_mode"] = 3
+        files[path] = (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode()
+    if args.timezone:
+        require((ROOT / "usr/share/zoneinfo/Europe/Berlin").is_file(), "Missing Europe/Berlin timezone.")
+        files[ROOT / "etc/localtime"] = Path("/usr/share/zoneinfo/Europe/Berlin")
+    return files
+
+
+def snapshot(path):
+    if path.is_symlink():
+        return Path(os.readlink(path))
+    if path.is_file():
+        return path.read_bytes()
+    require(not path.exists(), "Unexpected directory: " + str(path))
+    return None
+
+
+def fingerprint(value):
+    if isinstance(value, Path):
+        return "link:" + str(value)
+    if value is None:
+        return "absent"
+    return hashlib.sha256(value).hexdigest()
+
+
+def write(path, value, mode=0o644):
+    if value is None:
+        if path.is_symlink() or path.is_file():
+            path.unlink()
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=str(path.parent)) as tmp:
+        staged = Path(tmp) / "new"
+        if isinstance(value, Path):
+            staged.symlink_to(value)
+        else:
+            staged.write_bytes(value)
+            staged.chmod(mode)
+        os.replace(str(staged), str(path))
+
+
+def mode(path):
+    return stat.S_IMODE(path.stat().st_mode) if path.is_file() and not path.is_symlink() else 0o644
+
+
+def load_state():
+    return json.loads(read(STATE)) if STATE.is_file() else {}
+
+
+def safe_path(key):
+    path = ROOT / key
+    require(not Path(key).is_absolute() and ".." not in Path(key).parts,
+            "Invalid backup path.")
+    parent = path.parent.resolve()
+    require(parent == ROOT or ROOT in parent.parents, "Backup path outside printer root.")
+    return path
+
+
+def save_backup(path, value, directory):
+    record = {"mode": mode(path)}
+    if isinstance(value, Path):
+        record["link"] = str(value)
+    elif value is not None:
+        target = directory / path.relative_to(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(value)
+        record["file"] = str(target.relative_to(BACKUPS))
+        record["sha256"] = fingerprint(value)
+    return record
+
+
+def restore(record):
+    if "link" in record:
+        return Path(record["link"])
+    if "file" in record:
+        source = BACKUPS / record["file"]
+        require(BACKUPS in source.resolve().parents, "Invalid backup record.")
+        value = source.read_bytes()
+        require(fingerprint(value) == record["sha256"], "Backup checksum mismatch.")
+        return value
+    return None
+
+
+def service(name, action):
+    if not TEST:
+        subprocess.run([str(ROOT / "etc/init.d" / name), action], check=True)
+
+
+def apply(files, uninstall=False, restart=True):
+    state = load_state()
+    if uninstall:
+        require(state, "No installation record found.")
+        files = {safe_path(k): restore(v) for k, v in state.items()}
+    for key, record in state.items():
+        path = safe_path(key)
+        require(fingerprint(snapshot(path)) == record["installed"],
+                "Local changes detected: %s. Save them before continuing." % path)
+    changes = {p: v for p, v in files.items() if snapshot(p) != v}
+    if not changes:
+        if uninstall and state:
+            write(STATE, None)
+        print("Already up to date.")
+        return
+    if not TEST and restart:
+        for name in ("S55klipper_service", "S56moonraker_service"):
+            require((ROOT / "etc/init.d" / name).is_file(), "Missing service: " + name)
+    idle()
+    BACKUPS.mkdir(mode=0o700, parents=True, exist_ok=True)
+    BACKUPS.chmod(0o700)
+    directory = Path(tempfile.mkdtemp(prefix=time.strftime("%Y%m%d-%H%M%S-"), dir=str(BACKUPS)))
+    print("Local backup:", directory)
+    before = {path: (snapshot(path), mode(path)) for path in changes}
+    original_state = snapshot(STATE)
+    for path, (value, _) in before.items():
+        record = save_backup(path, value, directory)
+        key = str(path.relative_to(ROOT))
+        if not uninstall:
+            state.setdefault(key, record)["installed"] = fingerprint(changes[path])
+    display = CFG / "helixscreen/settings.json" in changes
+    if display:
+        service("S99helixscreen", "stop")
+    try:
+        for path, value in changes.items():
+            key = str(path.relative_to(ROOT))
+            write(path, value, state[key]["mode"] if uninstall else before[path][1])
+        write(STATE, None if uninstall else json.dumps(state, indent=2).encode(), 0o600)
+    except BaseException:
+        for path, (value, permissions) in reversed(list(before.items())):
+            write(path, value, permissions)
+        write(STATE, original_state, 0o600)
+        raise
+    finally:
+        if display:
+            service("S99helixscreen", "start")
+    if restart:
+        service("S56moonraker_service", "restart")
+        service("S55klipper_service", "restart")
+        print("Check Klipper Ready and Moonraker Update Manager before printing.")
+    else:
+        print("Restart Moonraker and Klipper before using the configuration.")
+
+
+def status():
+    print("Printer:", print_state())
+    for path in (PRINTER, CFG / "box.cfg", MACROS, MOON, KAMP / "Start_Print.cfg",
+                 EXTRAS / "cfs_afc_bridge.py"):
+        print("  %-23s %s" % (path.name, "found" if path.is_file() else "missing"))
+    print("Managed installation:", "yes" if STATE.is_file() else "no")
+    print("Moonraker update entry:", "yes" if MOON.is_file() and sections(read(MOON), UPDATE) else "no")
+    print("Backups:", BACKUPS)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="K1 Max + official CFS upgrade")
+    parser.add_argument("action", choices=("status", "install", "uninstall", "check"))
+    for flag in ("ssh", "backup", "timezone", "helixscreen", "no-restart"):
+        parser.add_argument("--" + flag, action="store_true")
+    args = parser.parse_args()
+    if args.action == "status":
+        status()
+        return
+    require(TEST or os.geteuid() == 0, "Run as root on the printer.")
+    idle()
+    check_git()
+    if args.action == "uninstall":
+        apply({}, uninstall=True, restart=not args.no_restart)
+        return
+    files = plan(args)
+    if args.action == "check":
+        print("Preflight passed. No files changed.")
+        for path, value in files.items():
+            if snapshot(path) != value:
+                print("  %-8s %s" % ("replace" if path.exists() else "add", path))
+        return
+    apply(files, restart=not args.no_restart)
+
+
+if __name__ == "__main__":
+    try:
+        # Keep concurrent SSH sessions from modifying the same profile.
+        descriptor = os.open(str(DATA), os.O_RDONLY)
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            main()
+        finally:
+            os.close(descriptor)
+    except (OSError, ValueError, subprocess.CalledProcessError, KeyError) as error:
+        sys.exit("ERROR: " + str(error))

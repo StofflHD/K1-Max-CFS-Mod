@@ -1,0 +1,113 @@
+# K1 Max CFS Mod
+
+One English setup menu for a rooted **Creality K1 Max with the official CFS upgrade**.
+This fork combines the CFS-compatible parts of Guilouz's Helper Script, the
+cmtergomes adaptive KAMP start sequence and StofflHD's CFS profile.
+The original Wiki remains on the `main` branch. The printer uses only `k1-cfs`.
+
+## Start
+
+Connect to the printer over SSH as root. Finish the current job first.
+Requires Git, Python 3.8 or newer and the official CFS firmware with
+`box.cfg`. Keep the checkout in this location for Moonraker.
+
+```sh
+cd /usr/data
+git clone --branch k1-cfs --single-branch https://github.com/StofflHD/K1-Max-CFS-Mod.git
+sh /usr/data/K1-Max-CFS-Mod/helper.sh
+```
+
+On subsequent visits run just the last command.
+
+1. Choose **1** to see whether Moonraker and the CFS profile are present.
+2. On a fresh printer without Moonraker, Nginx or Fluidd, choose **2**.
+   Confirm the printer is idle manually. This step starts the web services.
+   Check Fluidd on port **4408** and wait for Klipper to report **Ready**.
+   Existing Moonraker installations can go directly to option 3.
+3. Choose **3**. Review the proposed file changes and confirm.
+   The default profile installs KAMP, the CFS bridge, slot views,
+   first-tool handling, temperature restoration and Moonraker updates.
+   The installer checks the print state and makes a local recovery copy.
+4. Check **Ready**, the Moonraker update entry and `CFS_AFC_STATUS`.
+   Use **5** for the [OrcaSlicer files](orca/). Enable object labels and
+   exclude objects in the slicer. Keep the first print supervised.
+
+The installer detects the Helper Script M600 extension and stops because
+it conflicts with CFS RESUME. It leaves unrelated installed features alone.
+Do not run two installers against the same profile at the same time.
+
+## Moonraker updates
+
+In Fluidd open **Settings → Software Updates** and refresh the list.
+The entry is **K1-Max-CFS-Mod**. Its configuration is added to the existing
+`moonraker.conf` and uses the following settings.
+
+```ini
+[update_manager K1-Max-CFS-Mod]
+type: git_repo
+channel: dev
+path: /usr/data/K1-Max-CFS-Mod
+origin: https://github.com/StofflHD/K1-Max-CFS-Mod.git
+primary_branch: k1-cfs
+is_system_service: False
+```
+
+Update only while the printer is idle. Moonraker fetches the Git checkout.
+The linked macros and bridge follow that checkout. After an update, rerun
+option 3 to apply configuration changes. If no files changed, restart Klipper
+manually to reload the linked code. The repository is not a system service,
+so the Git update itself does not restart the printer. Existing Moonraker
+update entries remain intact.
+
+## Optional features
+
+- **SSH startup recovery** adds the existing fixed recovery macro. It can
+  restart Dropbear after Klipper becomes ready.
+- **HelixScreen** sets the preview to Thumbnail Only. The display service
+  restarts while this setting is changed.
+- **Europe/Berlin** changes the timezone. Restart the printer to apply it fully.
+- **Klipper-Backup** is separate from the local recovery copy. Option 4
+  prepares the optional GitHub uploader using Entware. Set your own private
+  destination and credentials locally in `/usr/data/klipper-backup/.env`
+  and review the files to be uploaded before enabling backup in option 3.
+  An existing backup include is preserved. No token is requested by the menu.
+
+## Recovery
+
+Option **6** restores the pre-installation files, including original links,
+and removes the managed Moonraker entry. It refuses to overwrite subsequent
+edits to managed files. The first baseline and local recovery copies are
+kept under `/usr/data/K1-Max-CFS-Mod-backup/`. Keep them private.
+This restores the CFS profile, not the separately installed web stack or
+Klipper-Backup program. Do not delete the checkout while links are active.
+
+## Command line
+
+```sh
+sh helper.sh status
+sh helper.sh check
+sh helper.sh install
+sh helper.sh install --ssh --helixscreen --timezone
+sh helper.sh uninstall
+```
+
+Use `--no-restart` for install or uninstall to defer restarting Klipper and
+Moonraker. Restart both before using the profile. `--backup` requires a
+configured Klipper-Backup installation.
+
+## Scope and testing
+
+The web stack setup downloads the pinned Guilouz Moonraker/Nginx packages
+and Fluidd v1.38.2, checks their SHA-256 digests and extracts them only
+for a fresh setup. It requires the K1 Python 3.8 runtime, access to the
+GitHub download endpoints and free storage. Existing installations are
+never replaced by this step. The service is intended for a trusted local
+network. Do not expose the printer to the internet.
+
+Offline checks cover the menu, a fresh configuration, migration, repeated
+installation, rollback, unsafe states and optional settings.
+Run `python3 -B tests/test_setup.py` on a Linux host. The web packages
+were downloaded and extracted in a temporary directory. Service startup,
+live Moonraker updates and printing require on-device validation.
+
+[Credits and integration details](SOURCES.md) · [GPLv3](LICENSE)
