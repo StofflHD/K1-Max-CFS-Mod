@@ -17,7 +17,7 @@ to the network until the package installation finishes.
 | Save Z-Offset | Persistent offset storage. Existing `Helper-Script/variables.cfg` is retained. |
 | Screws Tilt Adjust | K1 Max screw coordinates and `SCREWS_CALIBRATION`. |
 | Moonraker Timelapse | The component, Klipper macros, ffmpeg and the local snapshot endpoint. Existing Timelapse settings are retained. |
-| Creality Web Interface | Retains the firmware web server. If only a disabled copy is available, the installer restores it and removes the conflicting Nginx port 80 listener. Restart the printer to activate it. |
+| Creality Web Interface | Fresh setup backs up and removes the stock web server and Monitor. Existing profile setup leaves them alone. |
 
 Calibration, leveling, PID and warmup commands can move the printer or heat
 components. Installation does not run them. Run them only when needed and
@@ -29,7 +29,7 @@ The profile adds **Creality V1** and **Creality V2** to Fluidd's theme list.
 It preserves the other presets and the existing selection. Choose the logo
 in Fluidd's theme settings. Refresh the browser if the list has not updated.
 
-After a Fluidd update, choose **7** or run `sh helper.sh logos` from the
+Moonraker retains the two SVGs and the entire config.json across Fluidd updates. New default settings in that file require manual merging. For repairs, choose **7** or run `sh helper.sh logos` from the
 checkout to restore the presets and SVG files. This does not restart Klipper.
 
 ## Optional settings

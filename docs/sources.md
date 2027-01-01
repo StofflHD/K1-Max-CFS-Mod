@@ -48,8 +48,11 @@ The expanded profile includes all eight K1 Max extension configurations,
 Entware, ffmpeg and both Creality logos. The printer's Jinja environment
 compiled 58 macro templates. Moonraker updated the checkout to `85bc72c`.
 The installer verified the existing extensions and both Fluidd logos.
-The installed Guilouz links can be migrated with option 3 after reviewing
-the preflight. This last migration was not run on the printer.
+On the K1 Max, option 3 migrated 13 Guilouz links. Klipper reported Ready,
+all four CFS slots were available and the timelapse settings responded.
+Moonraker updated the installer to e893dfb and loaded the three persistent
+Fluidd files. Its release extractor preserved them in a temporary test.
+The fresh setup removal and restoration were tested offline.
 
 To rerun the tests on a Linux host from the installer checkout:
 
