@@ -699,7 +699,7 @@ to the network until the package installation finishes.</p>
 </tr>
 <tr>
 <td>Creality Web Interface</td>
-<td>Retains the firmware web server. If only a disabled copy is available, the installer restores it and removes the conflicting Nginx port 80 listener. Restart the printer to activate it.</td>
+<td>Fresh setup backs up and removes the stock web server and Monitor. Existing profile setup leaves them alone.</td>
 </tr>
 </tbody>
 </table>
@@ -710,7 +710,7 @@ supervise the printer.</p>
 <p>The profile adds <strong>Creality V1</strong> and <strong>Creality V2</strong> to Fluidd's theme list.
 It preserves the other presets and the existing selection. Choose the logo
 in Fluidd's theme settings. Refresh the browser if the list has not updated.</p>
-<p>After a Fluidd update, choose <strong>7</strong> or run <code>sh helper.sh logos</code> from the
+<p>Moonraker retains the two SVGs and the entire config.json across Fluidd updates. New default settings in that file require manual merging. For repairs, choose <strong>7</strong> or run <code>sh helper.sh logos</code> from the
 checkout to restore the presets and SVG files. This does not restart Klipper.</p>
 <h2 id="optional-settings">Optional settings<a class="headerlink" href="#optional-settings" title="Permanent link">&para;</a></h2>
 <p>Choose these settings under option <strong>2</strong> or <strong>3</strong>. Press Enter to skip an option.

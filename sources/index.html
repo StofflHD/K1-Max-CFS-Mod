@@ -622,8 +622,11 @@ a clean-device test.</p>
 Entware, ffmpeg and both Creality logos. The printer's Jinja environment
 compiled 58 macro templates. Moonraker updated the checkout to <code>85bc72c</code>.
 The installer verified the existing extensions and both Fluidd logos.
-The installed Guilouz links can be migrated with option 3 after reviewing
-the preflight. This last migration was not run on the printer.</p>
+On the K1 Max, option 3 migrated 13 Guilouz links. Klipper reported Ready,
+all four CFS slots were available and the timelapse settings responded.
+Moonraker updated the installer to e893dfb and loaded the three persistent
+Fluidd files. Its release extractor preserved them in a temporary test.
+The fresh setup removal and restoration were tested offline.</p>
 <p>To rerun the tests on a Linux host from the installer checkout:</p>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-B<span class="w"> </span>tests/test_setup.py
 </code></pre></div>
