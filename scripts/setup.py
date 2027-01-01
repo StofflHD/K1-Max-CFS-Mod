@@ -244,6 +244,7 @@ def plan(args, fresh=False):
         files[ROOT / "etc/localtime"] = Path("/usr/share/zoneinfo/Europe/Berlin")
     extensions.add_profile(sys.modules[__name__], files)
     extensions.web_interface(sys.modules[__name__], files)
+    extensions.fluidd_logos(sys.modules[__name__], files)
     return files
 
 
@@ -386,15 +387,24 @@ def verify_profile():
     print("Verified: Klipper Ready, CFS commands, extensions and Moonraker update entry.")
 
 
-def verify_managed(state):
+def verify_managed(state, allow_fluidd_update=False):
     for key, record in state.items():
         path = safe_path(key)
+        if allow_fluidd_update and path.parent == DATA / "fluidd":
+            continue
         require(fingerprint(snapshot(path)) == record["installed"],
                 "Local changes detected: %s. Save them before continuing." % path)
 
 
-def apply(files, uninstall=False, restart=True):
+def apply(files, uninstall=False, restart=True, web_only=False):
     state = load_state()
+    if not uninstall:
+        # Fluidd updates replace its web root. Use the new release as the baseline
+        # and re-merge the presets rather than restoring an obsolete config.json.
+        for key in list(state):
+            path = safe_path(key)
+            if path.parent == DATA / "fluidd" and fingerprint(snapshot(path)) != state[key]["installed"]:
+                del state[key]
     if uninstall:
         require(state, "No installation record found.")
         files = {safe_path(k): restore(v) for k, v in state.items()}
@@ -445,7 +455,7 @@ def apply(files, uninstall=False, restart=True):
         if not uninstall:
             verify_profile()
         print("Check Klipper Ready and Moonraker Update Manager before printing.")
-    else:
+    elif not web_only:
         print("Restart Moonraker and Klipper before using the configuration.")
 
 
@@ -457,6 +467,8 @@ def status():
     print("Managed installation:", "yes" if STATE.is_file() else "no")
     print("Moonraker update entry:", "yes" if MOON.is_file() and sections(read(MOON), UPDATE) else "no")
     print("Backups:", BACKUPS)
+    logo = DATA / "fluidd/logo_creality_v2.svg"
+    print("Fluidd Creality logos:", "present" if logo.is_file() else "missing")
     for name in extensions.INCLUDES:
         target = CFG / "Helper-Script" / name
         active = PRINTER.is_file() and sections(read(PRINTER), "[include Helper-Script/%s]" % name)
@@ -468,7 +480,7 @@ def status():
 
 def main():
     parser = argparse.ArgumentParser(description="K1 Max + official CFS upgrade")
-    parser.add_argument("action", choices=("status", "install", "uninstall", "check", "verify"))
+    parser.add_argument("action", choices=("status", "install", "uninstall", "check", "verify", "logos"))
     for flag in ("ssh", "backup", "timezone", "helixscreen", "no-restart", "fresh"):
         parser.add_argument("--" + flag, action="store_true")
     args = parser.parse_args()
@@ -491,6 +503,13 @@ def main():
         install_stack()
         wait_ready()
     idle()
+    if args.action == "logos":
+        require((DATA / "fluidd/config.json").is_file(), "Fluidd is not installed.")
+        files = {}
+        extensions.fluidd_logos(sys.modules[__name__], files)
+        apply(files, restart=False, web_only=True)
+        print("Select Creality V1 or Creality V2 in Fluidd theme settings. Refresh the browser.")
+        return
     if args.action == "verify":
         verify_profile()
         return
@@ -501,14 +520,14 @@ def main():
     if not TEST:
         entware.check(sys.modules[__name__])
     if args.action == "check":
-        verify_managed(load_state())
+        verify_managed(load_state(), allow_fluidd_update=True)
         print("Preflight passed. No files changed.")
         for path, value in files.items():
             if snapshot(path) != value:
                 print("  %-8s %s" % ("replace" if path.exists() else "add", path))
         return
     if not TEST and not args.fresh:
-        verify_managed(load_state())
+        verify_managed(load_state(), allow_fluidd_update=True)
         entware.ensure_ffmpeg(sys.modules[__name__])
     apply(files, restart=not args.no_restart)
 

@@ -193,6 +193,29 @@ gcode:
         self.command("uninstall")
         self.assertEqual(original, self.files())
 
+    def test_fluidd_logos(self):
+        folder = self.root / "usr/data/fluidd"
+        folder.mkdir()
+        config = folder / "config.json"
+        original = {"themePresets": [{"name": "Custom", "color": "blue"}], "hosted": False}
+        config.write_text(json.dumps(original))
+        self.command("install")
+        merged = json.loads(config.read_text())
+        self.assertEqual(merged["themePresets"][0], original["themePresets"][0])
+        self.assertEqual([x["name"] for x in merged["themePresets"][1:]], ["Creality V1", "Creality V2"])
+        self.assertTrue((folder / "logo_creality_v2.svg").is_file())
+        self.assertIn("Already up to date", self.command("logos"))
+        # Simulate Fluidd replacing its own files during an update.
+        original["new_setting"] = True
+        config.write_text(json.dumps(original))
+        (folder / "logo_creality_v1.svg").unlink()
+        (folder / "logo_creality_v2.svg").unlink()
+        self.command("logos")
+        self.assertTrue(json.loads(config.read_text())["new_setting"])
+        self.command("uninstall")
+        self.assertEqual(json.loads(config.read_text()), original)
+        self.assertFalse((folder / "logo_creality_v2.svg").exists())
+
     def test_backup_requires_configuration(self):
         folder = self.root / "usr/data/klipper-backup"
         folder.mkdir()

@@ -9,7 +9,8 @@ Guilouz or the other upstream maintainers.
 - [Guilouz Creality Helper Script](https://github.com/Guilouz/Creality-Helper-Script/tree/b46787a61b3ce2f04ec04d115a73a46c26814057)
   supplies KAMP adaptive meshing, line purge, smart park, settings,
   virtual pins, G-code shell commands, service scripts and supervisor
-  support. The original copyright notices are retained. The standalone
+  support and the Creality V1/V2 Fluidd logo assets. The original copyright
+  notices are retained. The standalone
   menu replaces the multi-model installer. The web stack uses pinned
   downloads instead of embedding the binaries. The Moonraker configuration
   is specific to this profile. The K1 Max extensions come from the same

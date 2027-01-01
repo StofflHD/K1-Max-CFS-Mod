@@ -48,6 +48,7 @@ while :; do
   printf '  4  Prepare optional Klipper-Backup\n'
   printf '  5  OrcaSlicer setup\n'
   printf '  6  Restore the pre-installation configuration\n'
+  printf '  7  Apply Creality V1 and V2 logos in Fluidd\n'
   printf '  0  Exit\n'
   printf 'Choose an option: '
   IFS= read -r choice || exit 0
@@ -65,7 +66,8 @@ while :; do
       printf '  Change filament G-code:  %s/orca/change_filament_gcode.txt\n' "$PWD" ;;
     6)
       if ask "Restore original files and restart Klipper and Moonraker?"; then setup uninstall || :; fi ;;
+    7) setup logos || : ;;
     0|q|Q) exit 0 ;;
-    *) echo "Choose a number from 0 to 6." ;;
+    *) echo "Choose a number from 0 to 7." ;;
   esac
 done

@@ -152,3 +152,40 @@ def web_interface(api, files):
         if old.is_file() and not target.exists():
             files[target] = old.read_bytes()
     print("Stock web interface will be restored on disk. Reboot to start it.")
+
+
+def fluidd_logos(api, files):
+    """Merge the two Guilouz presets without replacing Fluidd's own configuration."""
+    import json
+    folder = api.DATA / "fluidd"
+    if not folder.is_dir():
+        return
+    config = folder / "config.json"
+    api.require(config.is_file() and not config.is_symlink(), "Fluidd config.json is missing or linked.")
+    data = json.loads(api.read(config))
+    api.require(isinstance(data, dict), "Invalid Fluidd configuration.")
+    presets = data.setdefault("themePresets", [])
+    api.require(isinstance(presets, list) and all(isinstance(item, dict) for item in presets),
+                "Invalid Fluidd theme presets.")
+    source = api.REPO / "files/fluidd-logos"
+    desired = json.loads(api.read(source / "presets.json"))
+    changed = False
+    for theme in desired:
+        name = theme["name"]
+        logo = theme["logo"]["src"]
+        target = folder / logo
+        api.require(not target.is_symlink(), "Unexpected Fluidd logo link: " + logo)
+        current = [item for item in presets if item.get("name") == name]
+        api.require(len(current) <= 1, "Duplicate Fluidd theme: " + name)
+        if current:
+            api.require(isinstance(current[0].get("logo"), dict) and current[0]["logo"].get("src") == logo,
+                        "Custom Fluidd theme already uses the name " + name)
+        else:
+            presets.append(theme)
+            changed = True
+        content = (source / logo).read_bytes()
+        api.require(not target.exists() or target.read_bytes() == content,
+                    "Existing Fluidd logo differs: " + logo)
+        files[target] = content
+    if changed:
+        files[config] = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()

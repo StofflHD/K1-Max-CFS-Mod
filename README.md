@@ -58,6 +58,14 @@ preserves the Z-offset file, existing Timelapse settings, KAMP tuning and
 local SSH and backup macros. Review replacements in the preflight before
 confirming. After a Moonraker update, run option 3 again to adopt the links.
 
+## Creality Dynamic Logos for Fluidd
+
+Installation adds the **Creality V1** and **Creality V2** presets to Fluidd
+while preserving existing themes, endpoints and settings. Select a theme
+in Fluidd and refresh the browser if the list has not updated. If a Fluidd
+update replaces its web files, use menu option **7** or `sh helper.sh logos`
+to reapply the logos without restarting Klipper.
+
 ## Moonraker updates
 
 In Fluidd open **Settings → Software Updates** and refresh the list.
@@ -112,6 +120,7 @@ sh helper.sh check --fresh
 sh helper.sh install --fresh
 sh helper.sh install
 sh helper.sh verify
+sh helper.sh logos
 sh helper.sh install --ssh --helixscreen --timezone
 sh helper.sh uninstall
 ```
