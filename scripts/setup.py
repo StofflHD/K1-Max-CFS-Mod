@@ -387,13 +387,69 @@ def verify_profile():
     print("Verified: Klipper Ready, CFS commands, extensions and Moonraker update entry.")
 
 
+def sync_moonraker_baseline(record, current):
+    """Retain unrelated edits made after the initial setup, including on removal."""
+    import difflib
+    original = restore(record)
+    require(isinstance(original, bytes), "No original Moonraker configuration.")
+    text = original.decode()
+    expected = moonraker(text)
+    if fingerprint(expected.encode()) != record["installed"]:
+        # New profiles also introduce Timelapse if no existing section is present.
+        if not sections(expected, "[timelapse]"):
+            expected = expected.rstrip() + "\n\n" + extensions.TIMELAPSE
+    require(fingerprint(expected.encode()) == record["installed"],
+            "Moonraker configuration differs from the managed baseline.")
+    live = current.decode()
+    for title in (UPDATE, "[file_manager]", "[timelapse]"):
+        if sections(expected, title):
+            require(sections(live, title) and section(expected, title).strip() == section(live, title).strip(),
+                    "Managed Moonraker section changed: " + title)
+    old = text.splitlines(True)
+    installed = expected.splitlines(True)
+    actual = live.splitlines(True)
+    source = difflib.SequenceMatcher(None, old, installed, autojunk=False)
+    mapping = {}
+    for a, b, size in source.get_matching_blocks():
+        for i in range(size):
+            mapping[b + i] = a + i
+    edits = []
+    for tag, a, b, c, d in difflib.SequenceMatcher(None, installed, actual, autojunk=False).get_opcodes():
+        if tag == "equal":
+            continue
+        if a == b:
+            require(a in mapping and a > 0 and a - 1 in mapping and mapping[a] == mapping[a - 1] + 1,
+                    "Ambiguous Moonraker insertion. Review configuration first.")
+            start = end = mapping[a]
+        else:
+            require(all(i in mapping for i in range(a, b)) and mapping[b - 1] - mapping[a] == b - a - 1,
+                    "Moonraker change overlaps installer settings.")
+            start, end = mapping[a], mapping[b - 1] + 1
+        edits.append((start, end, actual[c:d]))
+    for start, end, values in reversed(edits):
+        old[start:end] = values
+    restored = "".join(old)
+    reproduced = moonraker(restored)
+    if sections(expected, "[timelapse]") and not sections(reproduced, "[timelapse]"):
+        reproduced = reproduced.rstrip() + "\n\n" + extensions.TIMELAPSE
+    require(reproduced == live, "Cannot safely merge the modified Moonraker configuration.")
+    return restored.encode()
+
+
 def verify_managed(state, allow_fluidd_update=False):
+    rebased = None
     for key, record in state.items():
         path = safe_path(key)
         if allow_fluidd_update and path.parent == DATA / "fluidd":
             continue
-        require(fingerprint(snapshot(path)) == record["installed"],
-                "Local changes detected: %s. Save them before continuing." % path)
+        value = snapshot(path)
+        if fingerprint(value) == record["installed"]:
+            continue
+        if path == MOON and isinstance(value, bytes):
+            rebased = sync_moonraker_baseline(record, value)
+            continue
+        raise ValueError("Local changes detected: %s. Save them before continuing." % path)
+    return rebased
 
 
 def apply(files, uninstall=False, restart=True, web_only=False):
@@ -405,12 +461,14 @@ def apply(files, uninstall=False, restart=True, web_only=False):
             path = safe_path(key)
             if path.parent == DATA / "fluidd" and fingerprint(snapshot(path)) != state[key]["installed"]:
                 del state[key]
+    rebased = verify_managed(state)
     if uninstall:
         require(state, "No installation record found.")
         files = {safe_path(k): restore(v) for k, v in state.items()}
-    verify_managed(state)
+        if rebased is not None:
+            files[MOON] = rebased
     changes = {p: v for p, v in files.items() if snapshot(p) != v}
-    if not changes:
+    if not changes and rebased is None:
         if uninstall and state:
             write(STATE, None)
         print("Already up to date.")
@@ -424,6 +482,11 @@ def apply(files, uninstall=False, restart=True, web_only=False):
     BACKUPS.chmod(0o700)
     directory = Path(tempfile.mkdtemp(prefix=time.strftime("%Y%m%d-%H%M%S-"), dir=str(BACKUPS)))
     print("Local backup:", directory)
+    if rebased is not None and not uninstall:
+        key = str(MOON.relative_to(ROOT))
+        state[key] = save_backup(MOON, rebased, directory / "baseline")
+        state[key]["installed"] = fingerprint(snapshot(MOON))
+        print("Preserving unrelated Moonraker configuration changes.")
     before = {path: (snapshot(path), mode(path)) for path in changes}
     original_state = snapshot(STATE)
     for path, (value, _) in before.items():
@@ -450,12 +513,12 @@ def apply(files, uninstall=False, restart=True, web_only=False):
     finally:
         if display:
             service("S99helixscreen", "start")
-    if restart:
+    if restart and changes:
         restart_services()
         if not uninstall:
             verify_profile()
         print("Check Klipper Ready and Moonraker Update Manager before printing.")
-    elif not web_only:
+    elif not web_only and changes:
         print("Restart Moonraker and Klipper before using the configuration.")
 
 

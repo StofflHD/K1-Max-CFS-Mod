@@ -216,6 +216,16 @@ gcode:
         self.assertEqual(json.loads(config.read_text()), original)
         self.assertFalse((folder / "logo_creality_v2.svg").exists())
 
+    def test_unrelated_moonraker_edits(self):
+        initial = self.moon.read_text().replace("[file_manager]", "[authorization]\ncors_domains:\n  *.lan\n  *.local\n\n[file_manager]")
+        self.moon.write_text(initial)
+        self.command("install")
+        self.moon.write_text(self.moon.read_text().replace("  *.local", "  *.local\n  *.example.org"))
+        self.command("check")
+        self.command("install")
+        self.command("uninstall")
+        self.assertEqual(self.moon.read_text(), initial.replace("  *.local", "  *.local\n  *.example.org"))
+
     def test_backup_requires_configuration(self):
         folder = self.root / "usr/data/klipper-backup"
         folder.mkdir()
