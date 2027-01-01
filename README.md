@@ -127,19 +127,19 @@ The fresh setup requires the rooted official CFS firmware and SSH.
 It installs the K1 compatibility scripts for sudo, systemctl and supervisorctl.
 Both Klipper modules (virtual_pins and gcode_shell_command) and the optional
 Prusa_Slicer.cfg are bundled. The PrusaSlicer include is disabled by default.
-No separate Guilouz checkout is required. Fresh setup downloads the pinned
-Moonraker and Nginx archives from the upstream repository.
+All installation packages are included in this repository. After cloning,
+setup uses only the local checkout. Online updates and cloud backups still
+require network access.
 Use `--no-restart` for an existing installation or uninstall to defer restarting Klipper and
 Moonraker. Restart both before using the profile. `--backup` requires a
 configured Klipper-Backup installation.
 
 ## Scope and testing
 
-The web stack setup downloads the pinned Guilouz Moonraker/Nginx packages
-and Fluidd v1.38.2, checks their SHA-256 digests and extracts them only
-for a fresh setup. It requires the K1 Python 3.8 runtime, access to the
-GitHub download endpoints and free storage. Existing installations are
-never replaced by this step. The service is intended for a trusted local
+Fresh setup verifies the bundled Moonraker, Nginx and Fluidd archives.
+Entware uses a local package feed for FFmpeg, SFTP and optional backup tools.
+The K1 Python 3.8 runtime and 250 MiB free storage are required.
+Existing installations are preserved. The service is intended for a trusted local
 network. Do not expose the printer to the internet.
 
 Offline checks cover the menu, a fresh configuration, migration, repeated

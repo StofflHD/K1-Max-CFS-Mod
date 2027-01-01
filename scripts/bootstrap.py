@@ -1,36 +1,16 @@
 """Optional first-time setup for a stock, rooted K1 Max. Never replace an existing stack."""
-import hashlib
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tarfile
 import tempfile
-import urllib.request
 import zipfile
 
+from bundled import package
 from setup import CFG, DATA, ROOT, REPO, TEST, require, service, write, check_git
 
-BASE = "https://raw.githubusercontent.com/Guilouz/Creality-Helper-Script/b46787a61b3ce2f04ec04d115a73a46c26814057/files/moonraker/"
-PACKAGES = {
-    "moonraker.tar.gz": (BASE + "moonraker.tar.gz", "ca22e35a2773b3159b5023ace15e9abe305f1e5d01a01eef8fa1b6a3f9ce918a"),
-    "nginx.tar.gz": (BASE + "nginx.tar.gz", "586d69ee2b61bf0a6b65e77bcd91bbee28e2b457019a7bcac65898f6f8d7f9f1"),
-    "fluidd.zip": ("https://github.com/fluidd-core/fluidd/releases/download/v1.38.2/fluidd.zip",
-                   "fe57a4a7cd22f6bd9d39922f0f8a5e26475d823bd1e5f0763186391587f49d2d"),
-}
-
-
-def download(directory, name):
-    url, digest = PACKAGES[name]
-    target = directory / name
-    with urllib.request.urlopen(url, timeout=60) as response, target.open("wb") as stream:
-        shutil.copyfileobj(response, stream)
-    with target.open("rb") as stream:
-        checksum = hashlib.sha256()
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            checksum.update(block)
-    require(checksum.hexdigest() == digest, "Checksum mismatch: " + name)
-    return target
+PACKAGES = ("moonraker.tar.gz", "nginx.tar.gz", "fluidd.zip")
 
 
 def extract(path, directory):
@@ -60,6 +40,8 @@ def check_stack():
     require((CFG / "box.cfg").is_file() and (CFG / "printer.cfg").is_file(),
             "Official CFS firmware required.")
     require((ROOT / "usr/lib/python3.8").is_dir(), "K1 Python 3.8 runtime required.")
+    for name in PACKAGES:
+        package(name)
     destinations = {
         CFG / "moonraker.conf": REPO / "files/moonraker/moonraker.conf",
         DATA / "printer_data/moonraker.asvc": REPO / "files/moonraker/moonraker.asvc",
@@ -82,8 +64,8 @@ def install_stack():
     with tempfile.TemporaryDirectory(dir=str(DATA)) as temp:
         staging = Path(temp)
         for name in PACKAGES:
-            print("Downloading and verifying", name, flush=True)
-            extract(download(staging, name), staging)
+            print("Verifying and extracting", name, flush=True)
+            extract(package(name), staging)
         for directory in directories:
             require((staging / directory.name).is_dir(), "Incomplete runtime.")
         for directory in directories:
@@ -106,12 +88,18 @@ def backup_setup():
     import entware
     import setup
     entware.prepare(setup)
-    require(shutil.which("opkg"), "Entware is required for the optional backup.")
-    subprocess.run(["opkg", "update"], check=True)
-    subprocess.run(["opkg", "install", "bash", "rsync", "jq", "curl", "coreutils-readlink"], check=True)
+    entware.install_packages(setup, "bash", "rsync", "jq", "curl", "coreutils-readlink")
     if not folder.exists():
-        subprocess.run(["git", "clone", "--depth", "1",
-                        "https://github.com/Staubgeborener/klipper-backup.git", str(folder)], check=True)
+        with tempfile.TemporaryDirectory(dir=str(DATA)) as temp:
+            stage = Path(temp) / "backup"
+            stage.mkdir()
+            with tarfile.open(package("klipper-backup.tar.gz")) as archive:
+                for entry in archive:
+                    require((entry.isfile() or entry.isdir()) and not entry.name.startswith("/")
+                            and ".." not in entry.name.split("/"), "Invalid backup package path.")
+                archive.extractall(stage)
+            require((stage / "script.sh").is_file(), "Missing backup script.")
+            stage.rename(folder)
     env = folder / ".env"
     if not env.exists():
         write(env, (REPO / "scripts/klipper-backup.env.example").read_bytes(), 0o600)

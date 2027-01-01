@@ -1,21 +1,33 @@
 """First-time Entware setup for the K1 MIPS platform. Reuse an existing installation."""
-import hashlib
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import urllib.request
 
-BASE = "https://bin.entware.net/mipselsf-k3.4"
-OPKG_SHA256 = "6c2b6b9d434a4aa7c9afd4f088425e8eddfb8ff0f613d977cfceaf69ddba0035"
-CONFIG = """src/gz entware https://bin.entware.net/mipselsf-k3.4
+from bundled import package
+
+CONFIG = """src k1 file://{feed}
 dest root /
 lists_dir ext /opt/var/opkg-lists
 arch all 100
 arch mipsel-3x 150
 arch mipsel-3.4 160
 """
+
+
+def install_packages(api, *names):
+    feed = package("entware/Packages").parent
+    for line in (feed / "Packages").read_text().splitlines():
+        if line.startswith("Filename: "):
+            package("entware/" + line.split(": ", 1)[1])
+    binary = str(api.ROOT / "opt/bin/opkg")
+    with tempfile.TemporaryDirectory(dir=str(api.DATA)) as temp:
+        config = Path(temp) / "opkg.conf"
+        config.write_text(CONFIG.format(feed=feed).replace("/opt/var/opkg-lists", temp))
+        command = [binary, "-f", str(config)]
+        subprocess.run(command + ["update"], check=True, timeout=180)
+        subprocess.run(command + ["install", *names], check=True, timeout=600)
 
 
 def check(api):
@@ -39,23 +51,18 @@ def prepare(api):
         return
     api.require(not api.TEST, "Entware installation disabled in test mode.")
     opt = api.ROOT / "opt"
-    with urllib.request.urlopen(BASE + "/installer/opkg", timeout=45) as response:
-        data = response.read(2 * 1024 * 1024)
-    api.require(hashlib.sha256(data).hexdigest() == OPKG_SHA256, "Entware bootstrap checksum mismatch.")
+    data = package("opkg").read_bytes()
     with tempfile.TemporaryDirectory(dir=str(api.DATA)) as temp:
         stage = Path(temp) / "opt"
         for name in ("bin", "etc", "lib/opkg", "tmp", "var/lock", "var/opkg-lists"):
             (stage / name).mkdir(parents=True, exist_ok=True)
         api.write(stage / "bin/opkg", data, 0o755)
-        api.write(stage / "etc/opkg.conf", CONFIG.encode())
+        api.write(stage / "etc/opkg.conf", CONFIG.format(feed=api.REPO / "packages/entware").encode())
         stage.rename(api.DATA / "opt")
     if opt.exists():
         opt.rmdir()
     opt.symlink_to(api.DATA / "opt", target_is_directory=True)
-    binary = str(opt / "bin/opkg")
-    subprocess.run([binary, "update"], check=True, timeout=180)
-    subprocess.run([binary, "install", "entware-opt", "openssh-sftp-server", "ffmpeg"],
-                   check=True, timeout=600)
+    install_packages(api, "entware-opt", "openssh-sftp-server", "ffmpeg")
     api.require((opt / "etc/init.d/rc.unslung").is_file(), "Missing Entware startup script.")
     api.require((opt / "bin/ffmpeg").is_file(), "Missing ffmpeg after Entware installation.")
     api.write(api.ROOT / "etc/profile.d/entware.sh", b'export PATH="/opt/bin:/opt/sbin:$PATH"\n')
@@ -70,7 +77,5 @@ def ensure_ffmpeg(api):
     prepare(api)
     if not (api.ROOT / "opt/bin/ffmpeg").is_file():
         api.require(not api.TEST, "ffmpeg installation disabled in test mode.")
-        binary = str(api.ROOT / "opt/bin/opkg")
-        subprocess.run([binary, "update"], check=True, timeout=180)
-        subprocess.run([binary, "install", "ffmpeg"], check=True, timeout=600)
+        install_packages(api, "ffmpeg")
     api.require((api.ROOT / "opt/bin/ffmpeg").is_file(), "Entware ffmpeg is required for rendering.")

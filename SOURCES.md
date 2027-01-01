@@ -11,16 +11,14 @@ Guilouz or the other upstream maintainers.
   virtual pins, G-code shell commands, service scripts and supervisor
   support and the Creality V1/V2 Fluidd logo assets. The original copyright
   notices are retained. The standalone
-  menu replaces the multi-model installer. The web stack uses pinned
-  downloads instead of embedding the binaries. The Moonraker configuration
+  menu replaces the multi-model installer. The original Moonraker and Nginx archives are bundled. The Moonraker configuration
   is specific to this profile. The K1 Max extensions come from the same
   commit. [Original file digests](files/guilouz.sha256) document the
   inputs before path and configuration edits. The nozzle fan bytecode
   and MIPS ft2font module are unchanged upstream binaries. The local
   backup implementation stores private archives outside the config tree.
 - [Entware](https://bin.entware.net/mipselsf-k3.4/) supplies opkg and
-  ffmpeg. The bootstrap checks the opkg binary hash and uses the HTTPS
-  package feed. Existing Entware installations are reused.
+  ffmpeg. The bootstrap checks the opkg binary hash and uses 46 verified packages from the bundled MIPS feed. Existing Entware installations are reused.
 - [cmtergomes CFS KAMP](https://github.com/cmtergomes/Creality-K1-CFS-KAMP/tree/d11eb78bf0a6fffe4731626af265923ce983414e)
   supplies the adaptive start sequence. The verified original SHA-256 is
   `ea1648384a08fc06c9949e5ab2da9c6798ca40b87baaf24cf24d5c5c2c29d983`.
@@ -34,7 +32,8 @@ Guilouz or the other upstream maintainers.
   declarations. It applies the PRINT_PREPARED and END_PRINT changes directly.
 - [Fluidd](https://github.com/fluidd-core/fluidd/releases/tag/v1.38.2)
   and [Klipper-Backup](https://github.com/Staubgeborener/klipper-backup)
-  are separate projects. They are fetched only when requested.
+  are separate projects. Fluidd v1.38.2 and Klipper-Backup at d68748860d4f84bccf4b613079d2f66624e59c3a are bundled.
+  [Package hashes](packages/SHA256SUMS) cover all installation assets.
 
 The GPLv3 license applies to the Helper Script components. Third-party
 components retain their respective notices and terms.
