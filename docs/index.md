@@ -1,18 +1,33 @@
----
-hide:
-  - toc
----
+# K1 Max CFS Mod
 
-<img width="900" src="assets/img/home/home.png">
+An English setup guide for a **rooted Creality K1 Max with the official CFS upgrade**.
+The installer brings adaptive KAMP, CFS controls in Fluidd, print-start
+adjustments and Moonraker updates together in one SSH menu.
 
-This guide explains the whole process to root Creality K1 Series and Ender-3 V3 Series and add<br />features to your printer using Creality Helper Script.
+## Start here
 
-The advantage is having full access to the firmware and configuration files to be able to make changes.
+| Your setup | Next step |
+| --- | --- |
+| Moonraker and Fluidd already work | [Install the CFS profile](install.md#existing-moonraker) with menu option **3**. |
+| Fresh CFS firmware without a web stack | [Install Moonraker, Nginx and Fluidd](install.md#fresh-web-stack) with option **2**, then install the profile. |
+| An earlier Helper Script or K1-Max-CFS setup is present | [Check existing files](install.md#existing-moonraker) before switching. |
+| The mod is already installed | [Update through Moonraker](updates.md) or [restore the previous profile](recovery.md). |
 
-If you don't know what you're doing, I don't recommend following this guide.
+## What changes during a print
 
-<br />
+The CFS firmware handles filament movement. The mod adds an empty-slot
+check, runs adaptive mesh and purge, skips the first redundant tool change
+and restores the nozzle target after later changes. [Read the print sequence](cfs.md).
 
-**If you like my work, don't hesitate to support me by paying me a 🍺 or a ☕. Thank you 🙂**
+## Before your first print
 
-<a href="https://ko-fi.com/guilouz" target="_blank"><img width="350" src="assets/img/home/Ko-fi.png"></a>
+1. Confirm Klipper reports **Ready** and check the CFS slots in Fluidd.
+2. Review the [OrcaSlicer profile](orca.md) and enable object labels.
+3. Check that the selected slot is loaded and the toolhead is clear.
+4. Supervise the first print. Stop if the tool, temperature or movement differs from the intended sequence.
+
+!!! note "Verification"
+    The installer passed offline tests. Live service startup, Moonraker updates
+    and printing still need validation on the printer. See [sources and testing](sources.md).
+
+[Installer repository](https://github.com/StofflHD/K1-Max-CFS-Mod/tree/k1-cfs)
