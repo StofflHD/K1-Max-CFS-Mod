@@ -505,6 +505,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#slot-dialog-fails-with-an-unknown-jinja-tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      Slot dialog fails with an unknown Jinja tag
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -614,6 +623,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#slot-dialog-fails-with-an-unknown-jinja-tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      Slot dialog fails with an unknown Jinja tag
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -640,7 +658,8 @@ is running and that Klipper reports <strong>Ready</strong>. A paused print is st
 an active job. Finish or cancel the job before applying changes.
 Do not bypass the state check.</p>
 <h2 id="partial-web-stack">Partial web stack<a class="headerlink" href="#partial-web-stack" title="Permanent link">&para;</a></h2>
-<p>Option 2 is for a fresh installation. If an existing service, runtime
+<p>Option 2 installs the web stack and CFS profile together on a fresh printer.
+If an existing service, runtime
 directory or configuration blocks it, inspect the existing setup first.
 If a download fails, verify network access and free space. A failed
 checksum means the package was rejected. Do not substitute another archive.</p>
@@ -673,6 +692,11 @@ Do not disable the sensor to bypass the check.</p>
 <p>A managed file has changed since installation. Save the current version
 and compare it with the original backup. Keep <code>installed.json</code> and the
 backup folders together. See <a href="../recovery/">recovery</a>.</p>
+<h2 id="slot-dialog-fails-with-an-unknown-jinja-tag">Slot dialog fails with an unknown Jinja tag<a class="headerlink" href="#slot-dialog-fails-with-an-unknown-jinja-tag" title="Permanent link">&para;</a></h2>
+<p>Older revisions used the unsupported <code>do</code> tag. The fix is included from
+commit <code>d44ebef</code> onward. Check the checkout revision and the active
+<code>cfs_slots.cfg</code> link. If Klipper cannot load the configuration, keep
+the printer idle and use SSH to inspect the checkout and recovery copies.</p>
 
 
 

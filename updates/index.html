@@ -427,6 +427,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#confirm-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      Confirm the result
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -542,6 +551,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#confirm-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      Confirm the result
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -580,8 +598,9 @@ other update entries and enables object processing for KAMP.</p>
    follows the <code>k1-cfs</code> branch. Review changes before installing them.</li>
 <li>Reopen the SSH menu and choose <strong>3</strong>. Review the preflight and apply
    any configuration changes.</li>
-<li>If the installer reports <strong>Already up to date</strong>, restart Klipper manually
-   to reload the linked code. Check <strong>Ready</strong> and <code>CFS_AFC_STATUS</code>.</li>
+<li>If the installer reports <strong>Already up to date</strong> and an update changed
+   linked Klipper code or macros, restart Klipper manually to reload them.
+   Check <strong>Ready</strong> and <code>CFS_AFC_STATUS</code>.</li>
 </ol>
 <p>Moonraker updates the Git checkout. The profile links KAMP files and
 the bridge to that checkout. A Git update does not restart the printer
@@ -599,6 +618,11 @@ git<span class="w"> </span>log<span class="w"> </span>-1<span class="w"> </span>
 </code></pre></div>
 <p>If files are modified, save and review them before updating. See the
 <a href="../troubleshooting/#missing-update-entry">troubleshooting guide</a>.</p>
+<h2 id="confirm-the-result">Confirm the result<a class="headerlink" href="#confirm-the-result" title="Permanent link">&para;</a></h2>
+<p>Run <code>sh helper.sh verify</code> from the checkout. The installer checks the
+active profile and the update entry. Compare the current and remote
+revision in Fluidd. The <a href="../sources/#what-was-tested">live test</a> used
+Moonraker's refresh and upgrade requests for this repository only.</p>
 
 
 

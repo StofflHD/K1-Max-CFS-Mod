@@ -601,15 +601,23 @@ models and unrelated extensions are outside the scope of this mod.</p>
 and <a href="https://github.com/StofflHD/K1-Max-CFS-Mod/blob/k1-cfs/LICENSE">license</a>
 for upstream details.</p>
 <h2 id="what-was-tested">What was tested<a class="headerlink" href="#what-was-tested" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/StofflHD/K1-Max-CFS-Mod/commit/8e0c3c07d248d22073cdcd2d456506d859decc14">installer version reviewed for this guide</a>
-passed seven offline tests under Debian and BusyBox. The tests cover the
-menu, new and existing configurations, repeated installation, restoration,
-blocked states, local changes and optional settings. A separate offline
-restore returned nine archived configuration files byte for byte.</p>
-<p>The web packages were downloaded, checked against their pinned digests
-and extracted into a temporary directory. These tests did not start
-services on a printer. Actual web stack startup, Moonraker updates and
-printing remain unverified.</p>
+<p>The <a href="https://github.com/StofflHD/K1-Max-CFS-Mod/commit/5ec0285b8e209e95d1b4d91d332778f3e9545580">tested installer</a>
+passed nine offline tests covering the menu, fresh preflight, migration,
+repeated installation, restore, blocked states and optional settings.
+The pinned web packages were verified and extracted in a temporary directory.</p>
+<p>On an existing K1 Max with CFS, the installer backed up and verified ten
+managed files. The original SSH and backup macros were preserved.
+The Moonraker init script's restart returned an error, and a separate
+start restored the service. Klipper rejected the slot dialog's Jinja
+<code>do</code> tag. The <a href="https://github.com/StofflHD/K1-Max-CFS-Mod/commit/d44ebefdc18e16d9d4fcedc499975e5954e47637">corrected macro</a>
+compiled with the printer's Jinja environment. After restarting Klipper,
+the printer reported Ready and the slot dialog opened and closed.</p>
+<p>Moonraker refreshed and upgraded the checkout from <code>d44ebef</code> to
+<code>5ec0285</code>. The current and remote commit matched, the checkout was clean,
+and the bridge reported T1A through T1D. Reapplying the profile required
+no changes. No factory reset, fresh service installation or print was
+performed. The fresh setup and automatic restart path still require
+a clean-device test.</p>
 <p>To rerun the tests on a Linux host from the installer checkout:</p>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-B<span class="w"> </span>tests/test_setup.py
 </code></pre></div>
