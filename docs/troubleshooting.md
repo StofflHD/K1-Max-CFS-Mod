@@ -9,7 +9,8 @@ Do not bypass the state check.
 
 ## Partial web stack
 
-Option 2 is for a fresh installation. If an existing service, runtime
+Option 2 installs the web stack and CFS profile together on a fresh printer.
+If an existing service, runtime
 directory or configuration blocks it, inspect the existing setup first.
 If a download fails, verify network access and free space. A failed
 checksum means the package was rejected. Do not substitute another archive.
@@ -53,3 +54,10 @@ Do not disable the sensor to bypass the check.
 A managed file has changed since installation. Save the current version
 and compare it with the original backup. Keep `installed.json` and the
 backup folders together. See [recovery](recovery.md).
+
+## Slot dialog fails with an unknown Jinja tag
+
+Older revisions used the unsupported `do` tag. The fix is included from
+commit `d44ebef` onward. Check the checkout revision and the active
+`cfs_slots.cfg` link. If Klipper cannot load the configuration, keep
+the printer idle and use SSH to inspect the checkout and recovery copies.

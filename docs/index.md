@@ -9,7 +9,7 @@ adjustments and Moonraker updates together in one SSH menu.
 | Your setup | Next step |
 | --- | --- |
 | Moonraker and Fluidd already work | [Install the CFS profile](install.md#existing-moonraker) with menu option **3**. |
-| Fresh CFS firmware without a web stack | [Install Moonraker, Nginx and Fluidd](install.md#fresh-web-stack) with option **2**, then install the profile. |
+| Fresh CFS firmware without a web stack | [Install the web stack and CFS profile together](install.md#fresh-web-stack) with option **2**. |
 | An earlier Helper Script or K1-Max-CFS setup is present | [Check existing files](install.md#existing-moonraker) before switching. |
 | The mod is already installed | [Update through Moonraker](updates.md) or [restore the previous profile](recovery.md). |
 
@@ -27,7 +27,8 @@ and restores the nozzle target after later changes. [Read the print sequence](cf
 4. Supervise the first print. Stop if the tool, temperature or movement differs from the intended sequence.
 
 !!! note "Verification"
-    The installer passed offline tests. Live service startup, Moonraker updates
-    and printing still need validation on the printer. See [sources and testing](sources.md).
+    The existing K1 Max setup passed the live profile and Moonraker update
+    checks. A factory reset and a print have not been performed.
+    See [sources and testing](sources.md).
 
 [Installer repository](https://github.com/StofflHD/K1-Max-CFS-Mod/tree/k1-cfs)

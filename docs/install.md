@@ -31,7 +31,7 @@ and location unchanged. Moonraker and the linked Klipper modules use that path.
 | Option | Action |
 | --- | --- |
 | 1 | Show print state, configuration files and installation status. |
-| 2 | Set up the web stack on a fresh printer. |
+| 2 | Install the web stack and CFS profile together on a fresh printer. |
 | 3 | Install or reapply the CFS profile. |
 | 4 | Prepare optional Klipper-Backup. |
 | 5 | Display the OrcaSlicer file paths. |
@@ -44,10 +44,17 @@ Use option **2** only when Moonraker, Nginx and Fluidd are absent. It requires
 the K1 Python 3.8 runtime, free space under `/usr/data` and GitHub access.
 Confirm idle status yourself because Moonraker is not running yet.
 
-The installer verifies the downloaded Moonraker and Nginx archives and
-Fluidd v1.38.2 against pinned SHA-256 digests, then starts the services.
-Open `http://<printer-ip>:4408/` using the printer's address. Wait for
-Klipper to report **Ready**. If the stack is only partly installed,
+Select **2** and confirm the printer is idle and the stack is absent.
+Choose optional settings and confirm the installation. The script checks
+the CFS profile before downloading anything. It verifies the Moonraker and
+Nginx archives and Fluidd v1.38.2 against pinned SHA-256 digests, starts
+the web services and waits for Klipper to report **Ready**. It then
+applies the CFS profile in the same run. No separate KAMP or Helper Script
+installation is required.
+
+Open `http://<printer-ip>:4408/` using the printer's address. Check the
+CFS status and update entry as described below. Skip option 3 after a
+successful fresh installation. If the stack is only partly installed,
 stop and review [troubleshooting](troubleshooting.md#partial-web-stack).
 
 ## Existing Moonraker
@@ -61,7 +68,7 @@ It preserves existing KAMP tuning and bridge settings when it recognizes
 the layout. Review custom start macros, old symlinks and other installers
 before proceeding. Save any local changes to the files listed by the preflight.
 
-## Apply the profile
+## Apply the profile on an existing setup
 
 1. Select **3**. The [optional settings](options.md) default to No.
 2. Check the proposed replacements. Press Enter at the final prompt to cancel
@@ -80,10 +87,16 @@ From `/usr/data/K1-Max-CFS-Mod`, choose the command for the task.
 ```sh
 sh helper.sh status
 sh helper.sh check
+sh helper.sh check --fresh
+sh helper.sh install --fresh
+sh helper.sh verify
 sh helper.sh install
 sh helper.sh install --ssh --helixscreen --timezone
 sh helper.sh uninstall
 ```
 
-Use `--no-restart` with install or uninstall to defer service restarts.
+Choose one setup path. Use `--fresh` only for an idle printer without
+a web stack. `verify` checks the active Klipper objects, CFS commands
+and the Moonraker update entry. Use `--no-restart` with a regular
+installation or uninstall to defer service restarts.
 The `--backup` flag requires a configured Klipper-Backup installation.

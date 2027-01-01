@@ -21,8 +21,9 @@ is_system_service: False
    follows the `k1-cfs` branch. Review changes before installing them.
 4. Reopen the SSH menu and choose **3**. Review the preflight and apply
    any configuration changes.
-5. If the installer reports **Already up to date**, restart Klipper manually
-   to reload the linked code. Check **Ready** and `CFS_AFC_STATUS`.
+5. If the installer reports **Already up to date** and an update changed
+   linked Klipper code or macros, restart Klipper manually to reload them.
+   Check **Ready** and `CFS_AFC_STATUS`.
 
 Moonraker updates the Git checkout. The profile links KAMP files and
 the bridge to that checkout. A Git update does not restart the printer
@@ -46,3 +47,10 @@ git log -1 --oneline
 
 If files are modified, save and review them before updating. See the
 [troubleshooting guide](troubleshooting.md#missing-update-entry).
+
+## Confirm the result
+
+Run `sh helper.sh verify` from the checkout. The installer checks the
+active profile and the update entry. Compare the current and remote
+revision in Fluidd. The [live test](sources.md#what-was-tested) used
+Moonraker's refresh and upgrade requests for this repository only.

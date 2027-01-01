@@ -24,16 +24,25 @@ for upstream details.
 
 ## What was tested
 
-The [installer version reviewed for this guide](https://github.com/StofflHD/K1-Max-CFS-Mod/commit/8e0c3c07d248d22073cdcd2d456506d859decc14)
-passed seven offline tests under Debian and BusyBox. The tests cover the
-menu, new and existing configurations, repeated installation, restoration,
-blocked states, local changes and optional settings. A separate offline
-restore returned nine archived configuration files byte for byte.
+The [tested installer](https://github.com/StofflHD/K1-Max-CFS-Mod/commit/5ec0285b8e209e95d1b4d91d332778f3e9545580)
+passed nine offline tests covering the menu, fresh preflight, migration,
+repeated installation, restore, blocked states and optional settings.
+The pinned web packages were verified and extracted in a temporary directory.
 
-The web packages were downloaded, checked against their pinned digests
-and extracted into a temporary directory. These tests did not start
-services on a printer. Actual web stack startup, Moonraker updates and
-printing remain unverified.
+On an existing K1 Max with CFS, the installer backed up and verified ten
+managed files. The original SSH and backup macros were preserved.
+The Moonraker init script's restart returned an error, and a separate
+start restored the service. Klipper rejected the slot dialog's Jinja
+`do` tag. The [corrected macro](https://github.com/StofflHD/K1-Max-CFS-Mod/commit/d44ebefdc18e16d9d4fcedc499975e5954e47637)
+compiled with the printer's Jinja environment. After restarting Klipper,
+the printer reported Ready and the slot dialog opened and closed.
+
+Moonraker refreshed and upgraded the checkout from `d44ebef` to
+`5ec0285`. The current and remote commit matched, the checkout was clean,
+and the bridge reported T1A through T1D. Reapplying the profile required
+no changes. No factory reset, fresh service installation or print was
+performed. The fresh setup and automatic restart path still require
+a clean-device test.
 
 To rerun the tests on a Linux host from the installer checkout:
 
