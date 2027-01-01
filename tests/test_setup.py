@@ -150,11 +150,20 @@ gcode:
             spec.loader.exec_module(migration)
             migration.LEGACY_BRIDGE = hashlib.sha256(bridge.read_bytes()).hexdigest()
             args = type("Options", (), dict(ssh=False, backup=False, helixscreen=False, timezone=False))
+            stock = self.root / "usr/bin/web-server"
+            stock.parent.mkdir(parents=True)
+            stock.write_bytes(b"stock")
+            stock.chmod(0o755)
+            self.assertNotIn(stock, migration.plan(args))
+            args.fresh = True
             migration.apply(migration.plan(args))
+            self.assertFalse(stock.exists())
             self.assertTrue(bridge.is_symlink())
             for path in (ssh, backup):
                 self.assertEqual(path.read_bytes(), b"local settings")
             migration.apply({}, uninstall=True)
+            self.assertEqual(stock.read_bytes(), b"stock")
+            self.assertEqual(stock.stat().st_mode & 0o777, 0o755)
             self.assertEqual(bridge.read_bytes(), b"old bridge")
 
     def test_fresh_setup_preflight(self):
@@ -225,6 +234,26 @@ gcode:
         self.command("install")
         self.command("uninstall")
         self.assertEqual(self.moon.read_text(), initial.replace("  *.local", "  *.local\n  *.example.org"))
+
+    def test_fluidd_persistent_files(self):
+        original = self.moon.read_text() + "\n[update_manager fluidd]\ntype: web\npersistent_files:\n    local.json\n\n[other]\noption: value\n"
+        self.moon.write_text(original)
+        self.command("install")
+        installed = self.moon.read_text()
+        for name in ("local.json", "config.json", "logo_creality_v1.svg", "logo_creality_v2.svg"):
+            self.assertEqual(installed.count("    " + name), 1)
+        self.command("install")
+        self.assertEqual(installed, self.moon.read_text())
+        self.command("uninstall")
+        self.assertEqual(original, self.moon.read_text())
+
+    def test_no_web_interface_restore(self):
+        disabled = self.root / "usr/bin/web-server.disabled"
+        disabled.parent.mkdir(parents=True)
+        disabled.write_bytes(b"firmware")
+        self.command("install")
+        self.assertFalse((disabled.parent / "web-server").exists())
+        self.assertTrue(disabled.is_file())
 
     def test_backup_requires_configuration(self):
         folder = self.root / "usr/data/klipper-backup"

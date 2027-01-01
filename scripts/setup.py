@@ -242,9 +242,14 @@ def plan(args, fresh=False):
     if args.timezone:
         require((ROOT / "usr/share/zoneinfo/Europe/Berlin").is_file(), "Missing Europe/Berlin timezone.")
         files[ROOT / "etc/localtime"] = Path("/usr/share/zoneinfo/Europe/Berlin")
+    if getattr(args, "fresh", False):
+        for name in ("web-server", "Monitor"):
+            stock = ROOT / "usr/bin" / name
+            if stock.is_file():
+                files[stock] = None
     extensions.add_profile(sys.modules[__name__], files)
-    extensions.web_interface(sys.modules[__name__], files)
     extensions.fluidd_logos(sys.modules[__name__], files)
+    files[MOON] = extensions.protect_fluidd(sys.modules[__name__], files[MOON].decode()).encode()
     return files
 
 
@@ -351,7 +356,7 @@ def restart_services():
     # The K1 init script can return 1 from restart and leave a stale PID.
     # Stop and start separately, then verify the HTTP endpoint.
     service("S56moonraker_service", "stop")
-    time.sleep(2)
+    time.sleep(7)
     service("S56moonraker_service", "start")
     wait_ready()
     idle()
@@ -398,6 +403,9 @@ def sync_moonraker_baseline(record, current):
         # New profiles also introduce Timelapse if no existing section is present.
         if not sections(expected, "[timelapse]"):
             expected = expected.rstrip() + "\n\n" + extensions.TIMELAPSE
+    protected = fingerprint(expected.encode()) != record["installed"]
+    if protected:
+        expected = extensions.protect_fluidd(sys.modules[__name__], expected)
     require(fingerprint(expected.encode()) == record["installed"],
             "Moonraker configuration differs from the managed baseline.")
     live = current.decode()
@@ -432,6 +440,8 @@ def sync_moonraker_baseline(record, current):
     reproduced = moonraker(restored)
     if sections(expected, "[timelapse]") and not sections(reproduced, "[timelapse]"):
         reproduced = reproduced.rstrip() + "\n\n" + extensions.TIMELAPSE
+    if protected:
+        reproduced = extensions.protect_fluidd(sys.modules[__name__], reproduced)
     require(reproduced == live, "Cannot safely merge the modified Moonraker configuration.")
     return restored.encode()
 
@@ -501,8 +511,6 @@ def apply(files, uninstall=False, restart=True, web_only=False):
         for path, value in changes.items():
             key = str(path.relative_to(ROOT))
             permissions = state[key]["mode"] if uninstall else before[path][1]
-            if not uninstall and path in (ROOT / "usr/bin/web-server", ROOT / "usr/bin/Monitor"):
-                permissions = mode(path.with_name(path.name + ".disabled"))
             write(path, value, permissions)
         write(STATE, None if uninstall else json.dumps(state, indent=2).encode(), 0o600)
     except BaseException:
@@ -513,6 +521,16 @@ def apply(files, uninstall=False, restart=True, web_only=False):
     finally:
         if display:
             service("S99helixscreen", "start")
+    if not TEST and not uninstall:
+        removed = {str(path) for path, value in changes.items()
+                   if value is None and path.parent == ROOT / "usr/bin"}
+        if removed:
+            for exe in Path("/proc").glob("[0-9]*/exe"):
+                try:
+                    if os.readlink(str(exe)).replace(" (deleted)", "") in removed:
+                        os.kill(int(exe.parent.name), 15)
+                except (FileNotFoundError, ProcessLookupError, PermissionError):
+                    continue
     if restart and changes:
         restart_services()
         if not uninstall:
@@ -536,8 +554,7 @@ def status():
         target = CFG / "Helper-Script" / name
         active = PRINTER.is_file() and sections(read(PRINTER), "[include Helper-Script/%s]" % name)
         print("  %-36s %s" % (name, "configured" if active and target.is_file() else "missing"))
-    for name, target in (("Entware", ROOT / "opt/bin/opkg"), ("ffmpeg", ROOT / "opt/bin/ffmpeg"),
-                         ("Creality Web Interface", ROOT / "usr/bin/web-server")):
+    for name, target in (("Entware", ROOT / "opt/bin/opkg"), ("ffmpeg", ROOT / "opt/bin/ffmpeg")):
         print("  %-36s %s" % (name, "present" if target.is_file() else "missing"))
 
 
@@ -570,7 +587,11 @@ def main():
         require((DATA / "fluidd/config.json").is_file(), "Fluidd is not installed.")
         files = {}
         extensions.fluidd_logos(sys.modules[__name__], files)
+        files[MOON] = extensions.protect_fluidd(sys.modules[__name__], read(MOON)).encode()
+        changed = snapshot(MOON) != files[MOON]
         apply(files, restart=False, web_only=True)
+        if changed:
+            print("Restart Moonraker to activate Fluidd logo protection.")
         print("Select Creality V1 or Creality V2 in Fluidd theme settings. Refresh the browser.")
         return
     if args.action == "verify":

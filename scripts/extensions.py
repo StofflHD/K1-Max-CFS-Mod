@@ -116,9 +116,6 @@ def add_profile(api, files):
         api.require((root / "usr/lib/python3.8/site-packages/matplotlib-2.2.3-py3.8.egg-info").is_dir(),
                     "Unsupported matplotlib installation. The K1 Max graph module requires 2.2.3.")
         api.require((root / "usr/bin/aplay").is_file(), "The firmware audio player is missing.")
-        api.require((root / "usr/bin/web-server").is_file() or
-                    (root / "usr/bin/web-server.disabled").is_file(),
-                    "Creality Web Interface binary missing. Restore the official firmware first.")
     api.require(sha(repo / "nozzle-cleaning-fan-control/prtouch_v2_fan.pyc") == FAN_HASH,
                 "Invalid nozzle cleaning fan module.")
     font_source = repo / "improved-shapers" / FONT
@@ -129,29 +126,27 @@ def add_profile(api, files):
     return files
 
 
-def web_interface(api, files):
-    """Use only the firmware's own binaries, never fetch a replacement."""
-    root = api.ROOT
-    web = root / "usr/bin/web-server"
-    if web.is_file():
-        return
-    disabled = web.with_name("web-server.disabled")
-    if api.TEST and not disabled.exists():
-        return
-    api.require(disabled.is_file() and (root / "etc/init.d/S99start_app").is_file(),
-                "Cannot restore the stock web interface.")
-    nginx = api.DATA / "nginx/nginx/nginx.conf"
-    if nginx.is_file():
-        content = api.read(nginx)
-        edited = re.sub(r"(?m)^[ \t]*listen[ \t]+80;[ \t]*\n", "", content)
-        if edited != content:
-            files[nginx] = edited.encode()
-    for name in ("web-server", "Monitor"):
-        target = root / "usr/bin" / name
-        old = target.with_name(name + ".disabled")
-        if old.is_file() and not target.exists():
-            files[target] = old.read_bytes()
-    print("Stock web interface will be restored on disk. Reboot to start it.")
+def protect_fluidd(api, text):
+    """Preserve the two logos and their theme definitions across Fluidd updates."""
+    title = "[update_manager fluidd]"
+    if not api.sections(text, title):
+        return text
+    body = api.section(text, title)
+    if not re.search(r"(?im)^[ \t]*type[ \t]*[:=][ \t]*web[ \t]*$", body):
+        return text
+    names = ("logo_creality_v1.svg", "logo_creality_v2.svg", "config.json")
+    match = re.search(r"(?im)^([ \t]*persistent_files[ \t]*[:=])([^\n]*)(?:\n[ \t]+[^\n]+)*", body)
+    if match:
+        existing = [line.strip() for line in match.group(0).split(":", 1)[-1].splitlines() if line.strip()]
+        if "=" in match.group(1):
+            existing = [line.strip() for line in match.group(0).split("=", 1)[-1].splitlines() if line.strip()]
+        missing = [item for item in names if item not in existing]
+        if not missing:
+            return text
+        body = body[:match.end()] + "".join("\n    " + item for item in missing) + body[match.end():]
+    else:
+        body = body.rstrip() + "\npersistent_files:\n" + "".join("    " + item + "\n" for item in names) + "\n"
+    return api.replace(text, title, body)
 
 
 def fluidd_logos(api, files):

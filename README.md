@@ -42,10 +42,8 @@ Do not run two installers against the same profile at the same time.
 The setup includes Entware and ffmpeg, G-code Shell Command, Buzzer Support,
 Nozzle Cleaning Fan Control, Fans Control Macros, Improved Shapers
 Calibrations, Useful Macros, Save Z-Offset, Screws Tilt Adjust for the
-K1 Max and Moonraker Timelapse. It preserves the Creality Web Interface.
-If the firmware has a disabled copy of the stock web server, the installer
-restores the binary and removes the conflicting Nginx port 80 listener.
-Reboot to activate the restored web interface.
+K1 Max and Moonraker Timelapse. On fresh setup only, the installer backs up and removes
+the Creality web server and Monitor. Uninstall restores the saved binaries.
 
 The extensions use the K1 MIPS Python 3.8 runtime, matplotlib 2.2.3 and
 the official CFS firmware. Entware uses the MIPS little-endian feed.
@@ -62,8 +60,7 @@ confirming. After a Moonraker update, run option 3 again to adopt the links.
 
 Installation adds the **Creality V1** and **Creality V2** presets to Fluidd
 while preserving existing themes, endpoints and settings. Select a theme
-in Fluidd and refresh the browser if the list has not updated. If a Fluidd
-update replaces its web files, use menu option **7** or `sh helper.sh logos`
+in Fluidd and refresh the browser if the list has not updated. Moonraker preserves both logos and config.json during Fluidd updates. For manual repair, use menu option **7** or `sh helper.sh logos`
 to reapply the logos without restarting Klipper.
 
 ## Moonraker updates
