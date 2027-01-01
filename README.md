@@ -124,6 +124,11 @@ sh helper.sh uninstall
 
 Choose one setup path. Use `--fresh` only for an idle printer with no web stack.
 The fresh setup requires the rooted official CFS firmware and SSH.
+It installs the K1 compatibility scripts for sudo, systemctl and supervisorctl.
+Both Klipper modules (virtual_pins and gcode_shell_command) and the optional
+Prusa_Slicer.cfg are bundled. The PrusaSlicer include is disabled by default.
+No separate Guilouz checkout is required. Fresh setup downloads the pinned
+Moonraker and Nginx archives from the upstream repository.
 Use `--no-restart` for an existing installation or uninstall to defer restarting Klipper and
 Moonraker. Restart both before using the profile. `--backup` requires a
 configured Klipper-Backup installation.

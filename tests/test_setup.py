@@ -172,6 +172,12 @@ gcode:
         before = self.files()
         self.assertIn("Fresh setup preflight passed", self.command("check", "--fresh", state="unknown"))
         self.assertEqual(self.files(), before)
+        for name in ("sudo", "systemctl", "supervisorctl"):
+            target = self.root / "usr/bin" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.touch()
+            self.command("check", "--fresh", expected=1)
+            target.unlink()
         self.command("install", "--fresh", state="unknown", expected=1)
         self.assertFalse(self.moon.exists())
         self.moon.touch()
@@ -191,6 +197,9 @@ gcode:
         for name in setup.extensions.INCLUDES:
             self.assertTrue((self.cfg / "Helper-Script" / name).is_file())
             self.assertEqual(self.printer.read_text().count("[include Helper-Script/%s]" % name), 1)
+        self.assertTrue((self.cfg / "Helper-Script/KAMP/Prusa_Slicer.cfg").is_file())
+        for name in ("virtual_pins.py", "gcode_shell_command.py"):
+            self.assertTrue((self.extras / name).is_file())
         self.assertIn("[timelapse]", self.moon.read_text())
         self.assertNotIn("\n[gcode_macro M141]", self.macros.read_text())
         self.assertNotIn("\n[temperature_fan chamber_fan]", self.printer.read_text())

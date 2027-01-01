@@ -208,7 +208,9 @@ def plan(args, fresh=False):
     for name in MODULES:
         path = EXTRAS / name
         if name != "cfs_afc_bridge.py" and path.is_file():
-            continue
+            if not (path.is_symlink() and str(path.resolve()).startswith("/usr/data/helper-script/files/")
+                    and path.read_bytes() == (REPO / "klippy/extras" / name).read_bytes()):
+                continue
         if name == "cfs_afc_bridge.py" and path.is_file() and not path.is_symlink():
             existing = path.read_bytes()
             require(existing == (REPO / "klippy/extras" / name).read_bytes() or
@@ -217,6 +219,10 @@ def plan(args, fresh=False):
         files[path] = REPO / "klippy/extras" / name
     for name in KAMP_FILES:
         files[KAMP / name] = REPO / "files/kamp" / name
+    prusa = KAMP / "Prusa_Slicer.cfg"
+    source = REPO / "files/kamp/Prusa_Slicer.cfg"
+    if not prusa.exists() or (prusa.is_symlink() and prusa.read_bytes() == source.read_bytes()):
+        files[prusa] = source
     settings = KAMP / "KAMP_Settings.cfg"
     if not settings.exists():
         files[settings] = (REPO / "files/kamp/KAMP_Settings.cfg").read_bytes()

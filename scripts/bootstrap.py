@@ -63,7 +63,8 @@ def check_stack():
     destinations = {
         CFG / "moonraker.conf": REPO / "files/moonraker/moonraker.conf",
         DATA / "printer_data/moonraker.asvc": REPO / "files/moonraker/moonraker.asvc",
-        ROOT / "usr/bin/supervisorctl": REPO / "files/fixes/supervisorctl",
+        **{ROOT / "usr/bin" / name: REPO / "files/fixes" / name
+           for name in ("sudo", "systemctl", "supervisorctl")},
     }
     for name in ("S50nginx", "S56moonraker_service"):
         destinations[ROOT / "etc/init.d" / name] = REPO / "files/services" / name
@@ -89,7 +90,7 @@ def install_stack():
             (staging / directory.name).rename(directory)
         for path, source in destinations.items():
             write(path, source.read_bytes(), 0o755 if path.name in
-                  ("S50nginx", "S56moonraker_service", "supervisorctl") else 0o644)
+                  ("S50nginx", "S56moonraker_service", "supervisorctl", "sudo", "systemctl") else 0o644)
     service("S50nginx", "start")
     service("S56moonraker_service", "start")
     print("Stack installed. Check Fluidd on port 4408 and Klipper Ready before continuing.")

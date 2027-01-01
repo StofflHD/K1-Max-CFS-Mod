@@ -9,3 +9,4 @@
 *.so binary
 *.pyc binary
 *.sha256 text eol=lf
+files/fixes/* text eol=lf
