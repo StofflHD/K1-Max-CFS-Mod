@@ -1,6 +1,40 @@
-# Optional settings
+# Extensions and optional settings
 
-Choose these settings under option **3**. Press Enter to skip an option.
+## Included extensions
+
+Options **2** and **3** install the complete K1 Max profile. The installer
+reuses an existing Entware setup and adds ffmpeg if necessary. On a fresh
+system it installs Entware from the MIPS feed. Keep the printer connected
+to the network until the package installation finishes.
+
+| Component | What the profile adds |
+| --- | --- |
+| Buzzer Support | `BEEP` and the sound file for the firmware's audio player. |
+| Nozzle Cleaning Fan Control | The K1 PR-Touch fan module and its speed setting. |
+| Fans Control Macros | Chamber and board fan definitions, plus `M106`, `M141` and `M191`. Stock duplicate definitions are commented out. |
+| Improved Shapers Calibrations | Calibration and graph commands, K1 scripts and the matching matplotlib font module. |
+| Useful Macros | Local backups, camera reload, bed leveling, PID and warmup commands. |
+| Save Z-Offset | Persistent offset storage. Existing `Helper-Script/variables.cfg` is retained. |
+| Screws Tilt Adjust | K1 Max screw coordinates and `SCREWS_CALIBRATION`. |
+| Moonraker Timelapse | The component, Klipper macros, ffmpeg and the local snapshot endpoint. Existing Timelapse settings are retained. |
+| Creality Web Interface | Retains the firmware web server. If only a disabled copy is available, the installer restores it and removes the conflicting Nginx port 80 listener. Restart the printer to activate it. |
+
+Calibration, leveling, PID and warmup commands can move the printer or heat
+components. Installation does not run them. Run them only when needed and
+supervise the printer.
+
+## Creality Dynamic Logos for Fluidd
+
+The profile adds **Creality V1** and **Creality V2** to Fluidd's theme list.
+It preserves the other presets and the existing selection. Choose the logo
+in Fluidd's theme settings. Refresh the browser if the list has not updated.
+
+After a Fluidd update, choose **7** or run `sh helper.sh logos` from the
+checkout to restore the presets and SVG files. This does not restart Klipper.
+
+## Optional settings
+
+Choose these settings under option **2** or **3**. Press Enter to skip an option.
 Skipping an option does not remove a setting that is already active.
 
 ## SSH startup recovery
@@ -29,7 +63,7 @@ data must be present. Restart the printer to apply the change fully.
 This option can upload printer configuration files to GitHub. It is
 separate from the [local recovery copies](recovery.md).
 
-1. Choose **4** to prepare Klipper-Backup. Entware and `opkg` are required.
+1. Choose **4** to prepare Klipper-Backup. The installer can set up Entware.
    The installer checks for an existing Git directory inside the config
    folder and stops if it finds one.
 2. Review `/usr/data/klipper-backup/.env` locally. Set your own username,

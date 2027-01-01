@@ -24,8 +24,8 @@ for upstream details.
 
 ## What was tested
 
-The [tested installer](https://github.com/StofflHD/K1-Max-CFS-Mod/commit/5ec0285b8e209e95d1b4d91d332778f3e9545580)
-passed nine offline tests covering the menu, fresh preflight, migration,
+The [tested installer](https://github.com/StofflHD/K1-Max-CFS-Mod/commit/85bc72cb0ee910e00e1704fbe4267aedda392652)
+passed twelve offline tests covering the menu, fresh preflight, migration,
 repeated installation, restore, blocked states and optional settings.
 The pinned web packages were verified and extracted in a temporary directory.
 
@@ -43,6 +43,13 @@ and the bridge reported T1A through T1D. Reapplying the profile required
 no changes. No factory reset, fresh service installation or print was
 performed. The fresh setup and automatic restart path still require
 a clean-device test.
+
+The expanded profile includes all eight K1 Max extension configurations,
+Entware, ffmpeg and both Creality logos. The printer's Jinja environment
+compiled 58 macro templates. Moonraker updated the checkout to `85bc72c`.
+The installer verified the existing extensions and both Fluidd logos.
+The installed Guilouz links can be migrated with option 3 after reviewing
+the preflight. This last migration was not run on the printer.
 
 To rerun the tests on a Linux host from the installer checkout:
 

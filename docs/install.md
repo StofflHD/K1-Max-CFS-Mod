@@ -36,12 +36,14 @@ and location unchanged. Moonraker and the linked Klipper modules use that path.
 | 4 | Prepare optional Klipper-Backup. |
 | 5 | Display the OrcaSlicer file paths. |
 | 6 | Restore the pre-installation configuration. |
+| 7 | Add or reapply Creality V1 and V2 themes in Fluidd. |
 | 0 | Exit. |
 
 ## Fresh web stack
 
 Use option **2** only when Moonraker, Nginx and Fluidd are absent. It requires
-the K1 Python 3.8 runtime, free space under `/usr/data` and GitHub access.
+the K1 MIPS Python 3.8 runtime, matplotlib 2.2.3, the firmware audio player,
+at least 250 MiB free under `/usr/data` and GitHub and Entware access.
 Confirm idle status yourself because Moonraker is not running yet.
 
 Select **2** and confirm the printer is idle and the stack is absent.
@@ -49,8 +51,8 @@ Choose optional settings and confirm the installation. The script checks
 the CFS profile before downloading anything. It verifies the Moonraker and
 Nginx archives and Fluidd v1.38.2 against pinned SHA-256 digests, starts
 the web services and waits for Klipper to report **Ready**. It then
-applies the CFS profile in the same run. No separate KAMP or Helper Script
-installation is required.
+applies the CFS profile and [K1 Max extensions](options.md#included-extensions)
+in the same run. No separate KAMP or Helper Script installation is required.
 
 Open `http://<printer-ip>:4408/` using the printer's address. Check the
 CFS status and update entry as described below. Skip option 3 after a
@@ -65,7 +67,8 @@ A paused or active job, an error or an unknown state blocks installation.
 
 The installer supplies its own KAMP files and required Klipper modules.
 It preserves existing KAMP tuning and bridge settings when it recognizes
-the layout. Review custom start macros, old symlinks and other installers
+the layout. It can replace verified Guilouz links with links to this checkout.
+Review custom start macros, old symlinks and other installers
 before proceeding. Save any local changes to the files listed by the preflight.
 
 ## Apply the profile on an existing setup
@@ -90,6 +93,7 @@ sh helper.sh check
 sh helper.sh check --fresh
 sh helper.sh install --fresh
 sh helper.sh verify
+sh helper.sh logos
 sh helper.sh install
 sh helper.sh install --ssh --helixscreen --timezone
 sh helper.sh uninstall
