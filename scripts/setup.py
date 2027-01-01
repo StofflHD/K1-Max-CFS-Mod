@@ -12,6 +12,8 @@ import tempfile
 import time
 import fcntl
 import urllib.request
+import extensions
+import entware
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = Path(os.environ.get("K1MC_ROOT", "/")).resolve()
@@ -240,6 +242,8 @@ def plan(args, fresh=False):
     if args.timezone:
         require((ROOT / "usr/share/zoneinfo/Europe/Berlin").is_file(), "Missing Europe/Berlin timezone.")
         files[ROOT / "etc/localtime"] = Path("/usr/share/zoneinfo/Europe/Berlin")
+    extensions.add_profile(sys.modules[__name__], files)
+    extensions.web_interface(sys.modules[__name__], files)
     return files
 
 
@@ -375,7 +379,18 @@ def verify_profile():
         time.sleep(1)
     else:
         raise ValueError("Moonraker has not validated the checkout. Check Update Manager.")
-    print("Verified: Klipper Ready, CFS commands and Moonraker update entry.")
+    for command in ("BEEP", "M106", "M141", "SCREWS_CALIBRATION", "INPUT_SHAPER_CALIBRATION",
+                    "WARMUP", "TIMELAPSE_TAKE_FRAME"):
+        require(command in commands, "Missing Klipper command: " + command)
+    require("timelapse" in query("server/info").get("components", []), "Timelapse is not loaded.")
+    print("Verified: Klipper Ready, CFS commands, extensions and Moonraker update entry.")
+
+
+def verify_managed(state):
+    for key, record in state.items():
+        path = safe_path(key)
+        require(fingerprint(snapshot(path)) == record["installed"],
+                "Local changes detected: %s. Save them before continuing." % path)
 
 
 def apply(files, uninstall=False, restart=True):
@@ -383,10 +398,7 @@ def apply(files, uninstall=False, restart=True):
     if uninstall:
         require(state, "No installation record found.")
         files = {safe_path(k): restore(v) for k, v in state.items()}
-    for key, record in state.items():
-        path = safe_path(key)
-        require(fingerprint(snapshot(path)) == record["installed"],
-                "Local changes detected: %s. Save them before continuing." % path)
+    verify_managed(state)
     changes = {p: v for p, v in files.items() if snapshot(p) != v}
     if not changes:
         if uninstall and state:
@@ -415,7 +427,10 @@ def apply(files, uninstall=False, restart=True):
     try:
         for path, value in changes.items():
             key = str(path.relative_to(ROOT))
-            write(path, value, state[key]["mode"] if uninstall else before[path][1])
+            permissions = state[key]["mode"] if uninstall else before[path][1]
+            if not uninstall and path in (ROOT / "usr/bin/web-server", ROOT / "usr/bin/Monitor"):
+                permissions = mode(path.with_name(path.name + ".disabled"))
+            write(path, value, permissions)
         write(STATE, None if uninstall else json.dumps(state, indent=2).encode(), 0o600)
     except BaseException:
         for path, (value, permissions) in reversed(list(before.items())):
@@ -442,6 +457,13 @@ def status():
     print("Managed installation:", "yes" if STATE.is_file() else "no")
     print("Moonraker update entry:", "yes" if MOON.is_file() and sections(read(MOON), UPDATE) else "no")
     print("Backups:", BACKUPS)
+    for name in extensions.INCLUDES:
+        target = CFG / "Helper-Script" / name
+        active = PRINTER.is_file() and sections(read(PRINTER), "[include Helper-Script/%s]" % name)
+        print("  %-36s %s" % (name, "configured" if active and target.is_file() else "missing"))
+    for name, target in (("Entware", ROOT / "opt/bin/opkg"), ("ffmpeg", ROOT / "opt/bin/ffmpeg"),
+                         ("Creality Web Interface", ROOT / "usr/bin/web-server")):
+        print("  %-36s %s" % (name, "present" if target.is_file() else "missing"))
 
 
 def main():
@@ -460,10 +482,12 @@ def main():
         require(not args.no_restart, "A fresh installation requires service startup.")
         from bootstrap import check_stack, install_stack
         check_stack()
+        entware.check(sys.modules[__name__])
         plan(args, fresh=True)
         if args.action == "check":
             print("Fresh setup preflight passed. No files changed.")
             return
+        entware.ensure_ffmpeg(sys.modules[__name__])
         install_stack()
         wait_ready()
     idle()
@@ -474,12 +498,18 @@ def main():
         apply({}, uninstall=True, restart=not args.no_restart)
         return
     files = plan(args)
+    if not TEST:
+        entware.check(sys.modules[__name__])
     if args.action == "check":
+        verify_managed(load_state())
         print("Preflight passed. No files changed.")
         for path, value in files.items():
             if snapshot(path) != value:
                 print("  %-8s %s" % ("replace" if path.exists() else "add", path))
         return
+    if not TEST and not args.fresh:
+        verify_managed(load_state())
+        entware.ensure_ffmpeg(sys.modules[__name__])
     apply(files, restart=not args.no_restart)
 
 

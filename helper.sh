@@ -27,7 +27,7 @@ install_profile() {
   fresh=${1:-}
   set --
   if [ "$fresh" = fresh ]; then set -- --fresh; fi
-  printf '\nIncludes CFS/KAMP, Fluidd bridge, slot panel, temperature recovery and Moonraker updates.\n'
+  printf '\nIncludes CFS/KAMP, Fluidd bridge, slot panel, temperature recovery and Moonraker updates.\nIncludes Entware, ffmpeg, Timelapse, buzzer, fans, shapers, useful macros, Z-offset and K1 Max screws.\n'
   if ask "Enable SSH startup recovery?"; then set -- "$@" --ssh; fi
   if ask "Use Thumbnail Only in HelixScreen?"; then set -- "$@" --helixscreen; fi
   if ask "Set timezone to Europe/Berlin?"; then set -- "$@" --timezone; fi

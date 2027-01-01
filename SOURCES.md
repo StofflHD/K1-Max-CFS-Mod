@@ -12,7 +12,14 @@ Guilouz or the other upstream maintainers.
   support. The original copyright notices are retained. The standalone
   menu replaces the multi-model installer. The web stack uses pinned
   downloads instead of embedding the binaries. The Moonraker configuration
-  is specific to this profile.
+  is specific to this profile. The K1 Max extensions come from the same
+  commit. [Original file digests](files/guilouz.sha256) document the
+  inputs before path and configuration edits. The nozzle fan bytecode
+  and MIPS ft2font module are unchanged upstream binaries. The local
+  backup implementation stores private archives outside the config tree.
+- [Entware](https://bin.entware.net/mipselsf-k3.4/) supplies opkg and
+  ffmpeg. The bootstrap checks the opkg binary hash and uses the HTTPS
+  package feed. Existing Entware installations are reused.
 - [cmtergomes CFS KAMP](https://github.com/cmtergomes/Creality-K1-CFS-KAMP/tree/d11eb78bf0a6fffe4731626af265923ce983414e)
   supplies the adaptive start sequence. The verified original SHA-256 is
   `ea1648384a08fc06c9949e5ab2da9c6798ca40b87baaf24cf24d5c5c2c29d983`.

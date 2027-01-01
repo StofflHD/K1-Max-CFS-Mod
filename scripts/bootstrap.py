@@ -102,6 +102,9 @@ def backup_setup():
     idle()
     folder = DATA / "klipper-backup"
     require(not (CFG / ".git").exists(), "Existing config Git directory. Review before enabling backup.")
+    import entware
+    import setup
+    entware.prepare(setup)
     require(shutil.which("opkg"), "Entware is required for the optional backup.")
     subprocess.run(["opkg", "update"], check=True)
     subprocess.run(["opkg", "install", "bash", "rsync", "jq", "curl", "coreutils-readlink"], check=True)

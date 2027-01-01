@@ -79,7 +79,7 @@ gcode:
         self.assertEqual(self.files(), installed)
         self.command("uninstall")
         self.assertEqual(original, self.files())
-        self.assertFalse(any(self.extras.iterdir()))
+        self.assertFalse(any(f.is_file() or f.is_symlink() for f in self.extras.rglob("*")))
 
     def test_menu(self):
         original = self.files()
@@ -119,7 +119,7 @@ gcode:
         self.assertEqual(original, self.files())
         self.printer.write_text(self.printer.read_text() + "[include Helper-Script/M600-support.cfg]\n")
         self.command("install", expected=1)
-        self.assertFalse(any(self.extras.iterdir()))
+        self.assertFalse(any(f.is_file() or f.is_symlink() for f in self.extras.rglob("*")))
         self.command("stack", expected=1)
 
     def test_preserve_local_changes(self):
@@ -145,6 +145,8 @@ gcode:
             import importlib.util
             spec = importlib.util.spec_from_file_location("migration", REPO / "scripts/setup.py")
             migration = importlib.util.module_from_spec(spec)
+            sys.modules[spec.name] = migration
+            self.addCleanup(sys.modules.pop, spec.name)
             spec.loader.exec_module(migration)
             migration.LEGACY_BRIDGE = hashlib.sha256(bridge.read_bytes()).hexdigest()
             args = type("Options", (), dict(ssh=False, backup=False, helixscreen=False, timezone=False))
@@ -165,7 +167,31 @@ gcode:
         self.assertFalse(self.moon.exists())
         self.moon.touch()
         self.command("check", "--fresh", expected=1)
-        self.assertFalse(any(self.extras.iterdir()))
+        self.assertFalse(any(f.is_file() or f.is_symlink() for f in self.extras.rglob("*")))
+
+    def test_full_extensions_and_local_values(self):
+        self.printer.write_text(self.printer.read_text() + "[duplicate_pin_override]\npins: PC0\n"
+                                "[temperature_fan chamber_fan]\npin: PC0\n")
+        self.macros.write_text(self.macros.read_text() + "[gcode_macro M106]\ngcode:\n  M400\n"
+                               "[gcode_macro M141]\ngcode:\n  M400\n")
+        variables = self.cfg / "Helper-Script/variables.cfg"
+        variables.parent.mkdir(parents=True)
+        variables.write_text("[Variables]\nzoffset = {'z': 0.1}\n")
+        original = self.files()
+        self.command("install")
+        for name in setup.extensions.INCLUDES:
+            self.assertTrue((self.cfg / "Helper-Script" / name).is_file())
+            self.assertEqual(self.printer.read_text().count("[include Helper-Script/%s]" % name), 1)
+        self.assertIn("[timelapse]", self.moon.read_text())
+        self.assertNotIn("\n[gcode_macro M141]", self.macros.read_text())
+        self.assertNotIn("\n[temperature_fan chamber_fan]", self.printer.read_text())
+        self.assertNotIn("/usr/data/helper-script/", (self.cfg / "Helper-Script/useful-macros.cfg").read_text())
+        self.assertTrue((self.extras / "prtouch_v2_fan/prtouch_v2_fan.pyc").is_file())
+        self.assertTrue((self.root / "usr/data/moonraker/moonraker/moonraker/components/timelapse.py").is_file())
+        self.assertEqual(variables.read_bytes(), original[variables])
+        self.assertIn("Already up to date", self.command("install"))
+        self.command("uninstall")
+        self.assertEqual(original, self.files())
 
     def test_backup_requires_configuration(self):
         folder = self.root / "usr/data/klipper-backup"
@@ -173,7 +199,7 @@ gcode:
         (folder / "script.sh").touch()
         (folder / ".env").write_bytes((REPO / "scripts/klipper-backup.env.example").read_bytes())
         self.command("install", "--backup", expected=1)
-        self.assertFalse(any(self.extras.iterdir()))
+        self.assertFalse(any(f.is_file() or f.is_symlink() for f in self.extras.rglob("*")))
 
     def test_options(self):
         (self.cfg / "helixscreen").mkdir()

@@ -25,8 +25,9 @@ On subsequent visits run just the last command.
    waits for Klipper Ready and applies the complete CFS profile in one run.
    Existing Moonraker installations should use option **3** instead.
 3. Review the preflight and confirm the installation.
-   The default profile installs KAMP, the CFS bridge, slot views,
-   first-tool handling, temperature restoration and Moonraker updates.
+   The full profile installs KAMP, the CFS bridge, slot views, first-tool
+   handling, temperature restoration, Moonraker updates and the K1 Max
+   extensions listed below.
    The installer checks the print state and makes a local recovery copy.
 4. Check **Ready**, the Moonraker update entry and `CFS_AFC_STATUS`.
    Use **5** for the [OrcaSlicer files](orca/). Enable object labels and
@@ -35,6 +36,27 @@ On subsequent visits run just the last command.
 The installer detects the Helper Script M600 extension and stops because
 it conflicts with CFS RESUME. It leaves unrelated installed features alone.
 Do not run two installers against the same profile at the same time.
+
+## Included K1 Max extensions
+
+The setup includes Entware and ffmpeg, G-code Shell Command, Buzzer Support,
+Nozzle Cleaning Fan Control, Fans Control Macros, Improved Shapers
+Calibrations, Useful Macros, Save Z-Offset, Screws Tilt Adjust for the
+K1 Max and Moonraker Timelapse. It preserves the Creality Web Interface.
+If the firmware has a disabled copy of the stock web server, the installer
+restores the binary and removes the conflicting Nginx port 80 listener.
+Reboot to activate the restored web interface.
+
+The extensions use the K1 MIPS Python 3.8 runtime, matplotlib 2.2.3 and
+the official CFS firmware. Entware uses the MIPS little-endian feed.
+The installer reuses an existing Entware installation and adds ffmpeg if
+it is missing. The first setup needs internet access to GitHub and Entware.
+The factory CFS firmware, root access, SSH and Git remain prerequisites.
+
+Existing verified Guilouz links are migrated to this checkout. The installer
+preserves the Z-offset file, existing Timelapse settings, KAMP tuning and
+local SSH and backup macros. Review replacements in the preflight before
+confirming. After a Moonraker update, run option 3 again to adopt the links.
 
 ## Moonraker updates
 
@@ -78,8 +100,8 @@ Option **6** restores the pre-installation files, including original links,
 and removes the managed Moonraker entry. It refuses to overwrite subsequent
 edits to managed files. The first baseline and local recovery copies are
 kept under `/usr/data/K1-Max-CFS-Mod-backup/`. Keep them private.
-This restores the CFS profile, not the separately installed web stack or
-Klipper-Backup program. Do not delete the checkout while links are active.
+This restores the managed profile. The web stack, Entware and the
+Klipper-Backup program remain installed. Do not delete the checkout while links are active.
 
 ## Command line
 
@@ -115,6 +137,8 @@ Run `python3 -B tests/test_setup.py` on a Linux host. The web packages
 were downloaded and extracted in a temporary directory. The profile was
 installed on an existing K1 Max with CFS, and the slot dialog and bridge
 were verified after a Klipper restart. A factory reset and a first print
-have not been performed.
+have not been performed. The expanded profile was tested offline with
+simulated services and Entware. The factory-reset workflow and on-device
+calibration, fan control and Timelapse still need live validation.
 
 [Credits and integration details](SOURCES.md) · [GPLv3](LICENSE)

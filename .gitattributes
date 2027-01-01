@@ -5,3 +5,7 @@
 *.example text eol=lf
 *.txt text eol=lf
 *.md text eol=lf
+*.mp3 binary
+*.so binary
+*.pyc binary
+*.sha256 text eol=lf

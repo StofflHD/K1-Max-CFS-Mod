@@ -1,3 +1,4 @@
 __pycache__/
 *.pyc
 .env
+!files/nozzle-cleaning-fan-control/prtouch_v2_fan.pyc
