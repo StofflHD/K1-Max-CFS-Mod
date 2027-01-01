@@ -30,6 +30,8 @@ STATE = BACKUPS / "installed.json"
 ORIGIN = "https://github.com/StofflHD/K1-Max-CFS-Mod.git"
 BRANCH = "k1-cfs"
 NAME = "K1-Max-CFS-Mod"
+# Original K1-Max-CFS bridge from cf6822c. Only this known predecessor is migratable.
+LEGACY_BRIDGE = "324c88fc004c121e4725176473bc54bb536802ec83edf19ad593d0fed66199d2"
 MODULES = ("virtual_pins.py", "gcode_shell_command.py", "cfs_afc_bridge.py")
 KAMP_FILES = ("Start_Print.cfg", "Adaptive_Meshing.cfg", "Line_Purge.cfg", "Smart_Park.cfg")
 START = "[gcode_macro START_PRINT]"
@@ -206,7 +208,9 @@ def plan(args):
         if name != "cfs_afc_bridge.py" and path.is_file():
             continue
         if name == "cfs_afc_bridge.py" and path.is_file() and not path.is_symlink():
-            require(path.read_bytes() == (REPO / "klippy/extras" / name).read_bytes(),
+            existing = path.read_bytes()
+            require(existing == (REPO / "klippy/extras" / name).read_bytes() or
+                    hashlib.sha256(existing).hexdigest() == LEGACY_BRIDGE,
                     "Existing bridge differs. Save it before installing.")
         files[path] = REPO / "klippy/extras" / name
     for name in KAMP_FILES:
@@ -223,7 +227,11 @@ def plan(args):
                     "Missing KAMP include: " + name)
     for name in ("cfs_tool_skip.cfg", "cfs_slots.cfg", "ssh_rescue.cfg", "klipper_backup.cfg"):
         if sections(updated, "[include %s]" % name):
-            files[CFG / name] = REPO / "config" / name
+            target = CFG / name
+            # Existing optional macros may contain local commands and backup settings.
+            if name in ("ssh_rescue.cfg", "klipper_backup.cfg") and target.is_file():
+                continue
+            files[target] = REPO / "config" / name
     if args.helixscreen:
         path = CFG / "helixscreen/settings.json"
         data = json.loads(read(path))

@@ -129,6 +129,32 @@ gcode:
         self.command("uninstall", expected=1)
         self.assertEqual(original, self.files())
 
+    def test_legacy_bridge_and_existing_optional_files(self):
+        bridge = self.extras / "cfs_afc_bridge.py"
+        bridge.write_bytes(b"old bridge")
+        self.command("install", expected=1)
+        ssh = self.cfg / "ssh_rescue.cfg"
+        backup = self.cfg / "klipper_backup.cfg"
+        for path in (ssh, backup):
+            path.write_bytes(b"local settings")
+        self.printer.write_text(self.printer.read_text() +
+                               "[include ssh_rescue.cfg]\n[include klipper_backup.cfg]\n")
+        import hashlib
+        from unittest.mock import patch
+        with patch.dict(os.environ, K1MC_ROOT=str(self.root), K1MC_PRINT_STATE="standby"):
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("migration", REPO / "scripts/setup.py")
+            migration = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(migration)
+            migration.LEGACY_BRIDGE = hashlib.sha256(bridge.read_bytes()).hexdigest()
+            args = type("Options", (), dict(ssh=False, backup=False, helixscreen=False, timezone=False))
+            migration.apply(migration.plan(args))
+            self.assertTrue(bridge.is_symlink())
+            for path in (ssh, backup):
+                self.assertEqual(path.read_bytes(), b"local settings")
+            migration.apply({}, uninstall=True)
+            self.assertEqual(bridge.read_bytes(), b"old bridge")
+
     def test_backup_requires_configuration(self):
         folder = self.root / "usr/data/klipper-backup"
         folder.mkdir()
