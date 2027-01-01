@@ -182,8 +182,8 @@ def moonraker(text):
     return text.rstrip() + "\n\n" + block
 
 
-def plan(args):
-    for path in (PRINTER, MACROS, CFG / "box.cfg", MOON):
+def plan(args, fresh=False):
+    for path in (PRINTER, MACROS, CFG / "box.cfg"):
         require(path.is_file(), "Missing: " + str(path))
     require(EXTRAS.is_dir(), "Klipper extras directory missing.")
     options = set()
@@ -202,7 +202,7 @@ def plan(args):
         require(not (CFG / ".git").exists(), "Existing configuration Git directory. Review before enabling backup.")
     updated = printer(read(PRINTER), options)
     files = {PRINTER: updated.encode(), MACROS: macros(read(MACROS)).encode(),
-             MOON: moonraker(read(MOON)).encode()}
+             MOON: moonraker(read(REPO / "files/moonraker/moonraker.conf") if fresh else read(MOON)).encode()}
     for name in MODULES:
         path = EXTRAS / name
         if name != "cfs_afc_bridge.py" and path.is_file():
@@ -320,7 +320,62 @@ def restore(record):
 
 def service(name, action):
     if not TEST:
-        subprocess.run([str(ROOT / "etc/init.d" / name), action], check=True)
+        subprocess.run([str(ROOT / "etc/init.d" / name), action], check=True, timeout=30)
+
+
+def wait_ready(timeout=75):
+    """Wait for a live Moonraker connection, not just an init script exit code."""
+    deadline = time.monotonic() + timeout
+    last = "unreachable"
+    while time.monotonic() < deadline:
+        try:
+            last = query("server/info").get("klippy_state", "unknown")
+            if last == "ready":
+                return
+            require(last not in ("error", "shutdown"),
+                    "Klipper reported %s. Check klippy.log before printing." % last)
+        except (OSError, KeyError, json.JSONDecodeError):
+            pass
+        time.sleep(1)
+    raise ValueError("Services did not become ready (%s). Check Moonraker and Klipper logs." % last)
+
+
+def restart_services():
+    if TEST:
+        return
+    # The K1 init script can return 1 from restart and leave a stale PID.
+    # Stop and start separately, then verify the HTTP endpoint.
+    service("S56moonraker_service", "stop")
+    time.sleep(2)
+    service("S56moonraker_service", "start")
+    wait_ready()
+    idle()
+    req = urllib.request.Request("http://127.0.0.1:7125/printer/restart", method="POST")
+    with urllib.request.urlopen(req, timeout=20) as response:
+        require(json.load(response).get("result") == "ok", "Klipper restart rejected.")
+    time.sleep(2)
+    wait_ready()
+    idle()
+
+
+def verify_profile():
+    if TEST:
+        return
+    objects = query("printer/objects/list")["objects"]
+    required = ("cfs_afc_bridge", "AFC", "box", "gcode_macro CFS_SLOTS",
+                "gcode_macro START_PRINT", "gcode_macro KAMP_BED_MESH_SETTINGS")
+    require(all(name in objects for name in required), "Missing active Klipper objects.")
+    commands = query("printer/gcode/help")
+    require("CFS_PRECHECK_FILAMENT" in commands and "CFS_AFC_STATUS" in commands,
+            "Missing CFS bridge commands.")
+    for attempt in range(20):
+        status = query("machine/update/status")["version_info"].get(NAME, {})
+        if status.get("is_valid") and not status.get("is_dirty"):
+            break
+        time.sleep(1)
+    else:
+        raise ValueError("Moonraker has not validated the checkout. Check Update Manager.")
+    print("Verified: Klipper Ready, CFS commands and Moonraker update entry.")
 
 
 def apply(files, uninstall=False, restart=True):
@@ -337,10 +392,11 @@ def apply(files, uninstall=False, restart=True):
         if uninstall and state:
             write(STATE, None)
         print("Already up to date.")
+        if not uninstall and restart:
+            verify_profile()
         return
     if not TEST and restart:
-        for name in ("S55klipper_service", "S56moonraker_service"):
-            require((ROOT / "etc/init.d" / name).is_file(), "Missing service: " + name)
+        require((ROOT / "etc/init.d/S56moonraker_service").is_file(), "Missing Moonraker service.")
     idle()
     BACKUPS.mkdir(mode=0o700, parents=True, exist_ok=True)
     BACKUPS.chmod(0o700)
@@ -370,8 +426,9 @@ def apply(files, uninstall=False, restart=True):
         if display:
             service("S99helixscreen", "start")
     if restart:
-        service("S56moonraker_service", "restart")
-        service("S55klipper_service", "restart")
+        restart_services()
+        if not uninstall:
+            verify_profile()
         print("Check Klipper Ready and Moonraker Update Manager before printing.")
     else:
         print("Restart Moonraker and Klipper before using the configuration.")
@@ -389,16 +446,30 @@ def status():
 
 def main():
     parser = argparse.ArgumentParser(description="K1 Max + official CFS upgrade")
-    parser.add_argument("action", choices=("status", "install", "uninstall", "check"))
-    for flag in ("ssh", "backup", "timezone", "helixscreen", "no-restart"):
+    parser.add_argument("action", choices=("status", "install", "uninstall", "check", "verify"))
+    for flag in ("ssh", "backup", "timezone", "helixscreen", "no-restart", "fresh"):
         parser.add_argument("--" + flag, action="store_true")
     args = parser.parse_args()
     if args.action == "status":
         status()
         return
     require(TEST or os.geteuid() == 0, "Run as root on the printer.")
-    idle()
     check_git()
+    if args.fresh:
+        require(args.action in ("install", "check"), "Use --fresh only with check or install.")
+        require(not args.no_restart, "A fresh installation requires service startup.")
+        from bootstrap import check_stack, install_stack
+        check_stack()
+        plan(args, fresh=True)
+        if args.action == "check":
+            print("Fresh setup preflight passed. No files changed.")
+            return
+        install_stack()
+        wait_ready()
+    idle()
+    if args.action == "verify":
+        verify_profile()
+        return
     if args.action == "uninstall":
         apply({}, uninstall=True, restart=not args.no_restart)
         return

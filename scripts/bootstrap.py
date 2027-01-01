@@ -55,8 +55,7 @@ def extract(path, directory):
         archive.extractall(directory)
 
 
-def install_stack():
-    require(not TEST, "Live bootstrap is disabled in test mode.")
+def check_stack():
     check_git()
     require((CFG / "box.cfg").is_file() and (CFG / "printer.cfg").is_file(),
             "Official CFS firmware required.")
@@ -72,6 +71,13 @@ def install_stack():
     for path in list(destinations) + directories:
         require(not path.exists() and not path.is_symlink(),
                 "Already present: %s. Use the existing installation." % path)
+    require(shutil.disk_usage(str(DATA)).free >= 250 * 1024**2, "At least 250 MiB free storage required.")
+    return destinations, directories
+
+
+def install_stack():
+    require(not TEST, "Live bootstrap is disabled in test mode.")
+    destinations, directories = check_stack()
     with tempfile.TemporaryDirectory(dir=str(DATA)) as temp:
         staging = Path(temp)
         for name in PACKAGES:

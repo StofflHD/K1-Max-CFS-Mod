@@ -155,6 +155,18 @@ gcode:
             migration.apply({}, uninstall=True)
             self.assertEqual(bridge.read_bytes(), b"old bridge")
 
+    def test_fresh_setup_preflight(self):
+        self.moon.unlink()
+        (self.root / "usr/lib/python3.8").mkdir(parents=True)
+        before = self.files()
+        self.assertIn("Fresh setup preflight passed", self.command("check", "--fresh", state="unknown"))
+        self.assertEqual(self.files(), before)
+        self.command("install", "--fresh", state="unknown", expected=1)
+        self.assertFalse(self.moon.exists())
+        self.moon.touch()
+        self.command("check", "--fresh", expected=1)
+        self.assertFalse(any(self.extras.iterdir()))
+
     def test_backup_requires_configuration(self):
         folder = self.root / "usr/data/klipper-backup"
         folder.mkdir()

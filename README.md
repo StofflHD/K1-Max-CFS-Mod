@@ -21,10 +21,10 @@ On subsequent visits run just the last command.
 
 1. Choose **1** to see whether Moonraker and the CFS profile are present.
 2. On a fresh printer without Moonraker, Nginx or Fluidd, choose **2**.
-   Confirm the printer is idle manually. This step starts the web services.
-   Check Fluidd on port **4408** and wait for Klipper to report **Ready**.
-   Existing Moonraker installations can go directly to option 3.
-3. Choose **3**. Review the proposed file changes and confirm.
+   Confirm the printer is idle manually. This installs the web stack,
+   waits for Klipper Ready and applies the complete CFS profile in one run.
+   Existing Moonraker installations should use option **3** instead.
+3. Review the preflight and confirm the installation.
    The default profile installs KAMP, the CFS bridge, slot views,
    first-tool handling, temperature restoration and Moonraker updates.
    The installer checks the print state and makes a local recovery copy.
@@ -86,12 +86,17 @@ Klipper-Backup program. Do not delete the checkout while links are active.
 ```sh
 sh helper.sh status
 sh helper.sh check
+sh helper.sh check --fresh
+sh helper.sh install --fresh
 sh helper.sh install
+sh helper.sh verify
 sh helper.sh install --ssh --helixscreen --timezone
 sh helper.sh uninstall
 ```
 
-Use `--no-restart` for install or uninstall to defer restarting Klipper and
+Choose one setup path. Use `--fresh` only for an idle printer with no web stack.
+The fresh setup requires the rooted official CFS firmware and SSH.
+Use `--no-restart` for an existing installation or uninstall to defer restarting Klipper and
 Moonraker. Restart both before using the profile. `--backup` requires a
 configured Klipper-Backup installation.
 
@@ -107,7 +112,9 @@ network. Do not expose the printer to the internet.
 Offline checks cover the menu, a fresh configuration, migration, repeated
 installation, rollback, unsafe states and optional settings.
 Run `python3 -B tests/test_setup.py` on a Linux host. The web packages
-were downloaded and extracted in a temporary directory. Service startup,
-live Moonraker updates and printing require on-device validation.
+were downloaded and extracted in a temporary directory. The profile was
+installed on an existing K1 Max with CFS, and the slot dialog and bridge
+were verified after a Klipper restart. A factory reset and a first print
+have not been performed.
 
 [Credits and integration details](SOURCES.md) · [GPLv3](LICENSE)

@@ -24,13 +24,15 @@ ask() {
 }
 
 install_profile() {
+  fresh=${1:-}
   set --
+  if [ "$fresh" = fresh ]; then set -- --fresh; fi
   printf '\nIncludes CFS/KAMP, Fluidd bridge, slot panel, temperature recovery and Moonraker updates.\n'
   if ask "Enable SSH startup recovery?"; then set -- "$@" --ssh; fi
   if ask "Use Thumbnail Only in HelixScreen?"; then set -- "$@" --helixscreen; fi
   if ask "Set timezone to Europe/Berlin?"; then set -- "$@" --timezone; fi
   if ask "Enable configured Klipper-Backup? This uploads configuration to GitHub."; then set -- "$@" --backup; fi
-  if ask "Skip service restarts?"; then set -- "$@" --no-restart; fi
+  if [ "$fresh" != fresh ] && ask "Skip service restarts?"; then set -- "$@" --no-restart; fi
   printf "Selected: install %s\n" "$*"
   setup check "$@" || return 0
   if ask "Back up the current files and apply the profile?"; then
@@ -41,7 +43,7 @@ install_profile() {
 while :; do
   printf '\nK1 Max CFS Mod\n'
   printf '  1  Check printer and installation status\n'
-  printf '  2  Install Moonraker, Nginx and Fluidd on a fresh printer\n'
+  printf '  2  Fresh setup: Moonraker, Nginx, Fluidd and CFS profile\n'
   printf '  3  Install or update the complete CFS profile\n'
   printf '  4  Prepare optional Klipper-Backup\n'
   printf '  5  OrcaSlicer setup\n'
@@ -53,7 +55,7 @@ while :; do
     1) setup status || : ;;
     2)
       printf 'Fresh setup only. Requires a rooted K1 Max with CFS, no active job and a trusted local network.\n'
-      if ask "Install the web stack and start its services?"; then bootstrap stack || :; fi ;;
+      if ask "Is the printer idle and free of any existing web stack?"; then install_profile fresh; fi ;;
     3) install_profile ;;
     4)
       if ask "Install backup dependencies and create a private .env template?"; then bootstrap backup || :; fi ;;
