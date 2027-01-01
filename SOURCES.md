@@ -4,8 +4,8 @@ This is an unofficial community project. It is not endorsed by Creality,
 Guilouz or the other upstream maintainers.
 
 - [Guilouz Wiki](https://github.com/Guilouz/Creality-Helper-Script-Wiki)
-  is the GitHub parent. The original documentation remains in the fork's
-  main branch.
+  is the GitHub parent. The fork's main branch contains the
+  [K1 Max CFS Mod wiki](https://stofflhd.github.io/K1-Max-CFS-Mod/).
 - [Guilouz Creality Helper Script](https://github.com/Guilouz/Creality-Helper-Script/tree/b46787a61b3ce2f04ec04d115a73a46c26814057)
   supplies KAMP adaptive meshing, line purge, smart park, settings,
   virtual pins, G-code shell commands, service scripts and supervisor

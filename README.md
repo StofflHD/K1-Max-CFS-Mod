@@ -3,7 +3,7 @@
 One English setup menu for a rooted **Creality K1 Max with the official CFS upgrade**.
 This fork combines the CFS-compatible parts of Guilouz's Helper Script, the
 cmtergomes adaptive KAMP start sequence and StofflHD's CFS profile.
-The original Wiki remains on the `main` branch. The printer uses only `k1-cfs`.
+[Read the K1 Max CFS Mod wiki](https://stofflhd.github.io/K1-Max-CFS-Mod/) for setup, troubleshooting and recovery. The printer uses only `k1-cfs`.
 
 ## Start
 
