@@ -43,16 +43,16 @@ and location unchanged. Moonraker and the linked Klipper modules use that path.
 
 Use option **2** only when Moonraker, Nginx and Fluidd are absent. It requires
 the K1 MIPS Python 3.8 runtime, matplotlib 2.2.3, the firmware audio player,
-at least 250 MiB free under `/usr/data` and GitHub and Entware access.
+at least 250 MiB free under `/usr/data` and a complete installer checkout. All packages are included.
 Confirm idle status yourself because Moonraker is not running yet.
 
 Select **2** and confirm the printer is idle and the stack is absent.
 Choose optional settings and confirm the installation. The script checks
-the CFS profile before downloading anything. It verifies the Moonraker and
+the CFS profile before extracting the local packages. It verifies the Moonraker and
 Nginx archives and Fluidd v1.38.2 against pinned SHA-256 digests, starts
 the web services and waits for Klipper to report **Ready**. It then
 applies the CFS profile and [K1 Max extensions](options.md#included-extensions)
-in the same run. No separate KAMP or Helper Script installation is required.
+in the same run. Setup uses the bundled Entware feed and needs no upstream downloads.
 
 Open `http://<printer-ip>:4408/` using the printer's address. Check the
 CFS status and update entry as described below. Skip option 3 after a
