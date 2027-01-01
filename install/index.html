@@ -688,6 +688,10 @@ and location unchanged. Moonraker and the linked Klipper modules use that path.<
 <td>Restore the pre-installation configuration.</td>
 </tr>
 <tr>
+<td>7</td>
+<td>Add or reapply Creality V1 and V2 themes in Fluidd.</td>
+</tr>
+<tr>
 <td>0</td>
 <td>Exit.</td>
 </tr>
@@ -695,15 +699,16 @@ and location unchanged. Moonraker and the linked Klipper modules use that path.<
 </table>
 <h2 id="fresh-web-stack">Fresh web stack<a class="headerlink" href="#fresh-web-stack" title="Permanent link">&para;</a></h2>
 <p>Use option <strong>2</strong> only when Moonraker, Nginx and Fluidd are absent. It requires
-the K1 Python 3.8 runtime, free space under <code>/usr/data</code> and GitHub access.
+the K1 MIPS Python 3.8 runtime, matplotlib 2.2.3, the firmware audio player,
+at least 250 MiB free under <code>/usr/data</code> and GitHub and Entware access.
 Confirm idle status yourself because Moonraker is not running yet.</p>
 <p>Select <strong>2</strong> and confirm the printer is idle and the stack is absent.
 Choose optional settings and confirm the installation. The script checks
 the CFS profile before downloading anything. It verifies the Moonraker and
 Nginx archives and Fluidd v1.38.2 against pinned SHA-256 digests, starts
 the web services and waits for Klipper to report <strong>Ready</strong>. It then
-applies the CFS profile in the same run. No separate KAMP or Helper Script
-installation is required.</p>
+applies the CFS profile and <a href="../options/#included-extensions">K1 Max extensions</a>
+in the same run. No separate KAMP or Helper Script installation is required.</p>
 <p>Open <code>http://&lt;printer-ip&gt;:4408/</code> using the printer's address. Check the
 CFS status and update entry as described below. Skip option 3 after a
 successful fresh installation. If the stack is only partly installed,
@@ -714,7 +719,8 @@ The CFS profile accepts <code>standby</code>, <code>complete</code> or <code>can
 A paused or active job, an error or an unknown state blocks installation.</p>
 <p>The installer supplies its own KAMP files and required Klipper modules.
 It preserves existing KAMP tuning and bridge settings when it recognizes
-the layout. Review custom start macros, old symlinks and other installers
+the layout. It can replace verified Guilouz links with links to this checkout.
+Review custom start macros, old symlinks and other installers
 before proceeding. Save any local changes to the files listed by the preflight.</p>
 <h2 id="apply-the-profile-on-an-existing-setup">Apply the profile on an existing setup<a class="headerlink" href="#apply-the-profile-on-an-existing-setup" title="Permanent link">&para;</a></h2>
 <ol>
@@ -735,6 +741,7 @@ sh<span class="w"> </span>helper.sh<span class="w"> </span>check
 sh<span class="w"> </span>helper.sh<span class="w"> </span>check<span class="w"> </span>--fresh
 sh<span class="w"> </span>helper.sh<span class="w"> </span>install<span class="w"> </span>--fresh
 sh<span class="w"> </span>helper.sh<span class="w"> </span>verify
+sh<span class="w"> </span>helper.sh<span class="w"> </span>logos
 sh<span class="w"> </span>helper.sh<span class="w"> </span>install
 sh<span class="w"> </span>helper.sh<span class="w"> </span>install<span class="w"> </span>--ssh<span class="w"> </span>--helixscreen<span class="w"> </span>--timezone
 sh<span class="w"> </span>helper.sh<span class="w"> </span>uninstall

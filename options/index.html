@@ -76,7 +76,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#optional-settings" class="md-skip">
+        <a href="#extensions-and-optional-settings" class="md-skip">
           Skip to content
         </a>
       
@@ -389,6 +389,33 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#included-extensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Included extensions
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#creality-dynamic-logos-for-fluidd" class="md-nav__link">
+    <span class="md-ellipsis">
+      Creality Dynamic Logos for Fluidd
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#optional-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      Optional settings
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ssh-startup-recovery" class="md-nav__link">
     <span class="md-ellipsis">
       SSH startup recovery
@@ -543,6 +570,33 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#included-extensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Included extensions
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#creality-dynamic-logos-for-fluidd" class="md-nav__link">
+    <span class="md-ellipsis">
+      Creality Dynamic Logos for Fluidd
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#optional-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      Optional settings
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ssh-startup-recovery" class="md-nav__link">
     <span class="md-ellipsis">
       SSH startup recovery
@@ -597,8 +651,69 @@
   
 
 
-<h1 id="optional-settings">Optional settings<a class="headerlink" href="#optional-settings" title="Permanent link">&para;</a></h1>
-<p>Choose these settings under option <strong>3</strong>. Press Enter to skip an option.
+<h1 id="extensions-and-optional-settings">Extensions and optional settings<a class="headerlink" href="#extensions-and-optional-settings" title="Permanent link">&para;</a></h1>
+<h2 id="included-extensions">Included extensions<a class="headerlink" href="#included-extensions" title="Permanent link">&para;</a></h2>
+<p>Options <strong>2</strong> and <strong>3</strong> install the complete K1 Max profile. The installer
+reuses an existing Entware setup and adds ffmpeg if necessary. On a fresh
+system it installs Entware from the MIPS feed. Keep the printer connected
+to the network until the package installation finishes.</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What the profile adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Buzzer Support</td>
+<td><code>BEEP</code> and the sound file for the firmware's audio player.</td>
+</tr>
+<tr>
+<td>Nozzle Cleaning Fan Control</td>
+<td>The K1 PR-Touch fan module and its speed setting.</td>
+</tr>
+<tr>
+<td>Fans Control Macros</td>
+<td>Chamber and board fan definitions, plus <code>M106</code>, <code>M141</code> and <code>M191</code>. Stock duplicate definitions are commented out.</td>
+</tr>
+<tr>
+<td>Improved Shapers Calibrations</td>
+<td>Calibration and graph commands, K1 scripts and the matching matplotlib font module.</td>
+</tr>
+<tr>
+<td>Useful Macros</td>
+<td>Local backups, camera reload, bed leveling, PID and warmup commands.</td>
+</tr>
+<tr>
+<td>Save Z-Offset</td>
+<td>Persistent offset storage. Existing <code>Helper-Script/variables.cfg</code> is retained.</td>
+</tr>
+<tr>
+<td>Screws Tilt Adjust</td>
+<td>K1 Max screw coordinates and <code>SCREWS_CALIBRATION</code>.</td>
+</tr>
+<tr>
+<td>Moonraker Timelapse</td>
+<td>The component, Klipper macros, ffmpeg and the local snapshot endpoint. Existing Timelapse settings are retained.</td>
+</tr>
+<tr>
+<td>Creality Web Interface</td>
+<td>Retains the firmware web server. If only a disabled copy is available, the installer restores it and removes the conflicting Nginx port 80 listener. Restart the printer to activate it.</td>
+</tr>
+</tbody>
+</table>
+<p>Calibration, leveling, PID and warmup commands can move the printer or heat
+components. Installation does not run them. Run them only when needed and
+supervise the printer.</p>
+<h2 id="creality-dynamic-logos-for-fluidd">Creality Dynamic Logos for Fluidd<a class="headerlink" href="#creality-dynamic-logos-for-fluidd" title="Permanent link">&para;</a></h2>
+<p>The profile adds <strong>Creality V1</strong> and <strong>Creality V2</strong> to Fluidd's theme list.
+It preserves the other presets and the existing selection. Choose the logo
+in Fluidd's theme settings. Refresh the browser if the list has not updated.</p>
+<p>After a Fluidd update, choose <strong>7</strong> or run <code>sh helper.sh logos</code> from the
+checkout to restore the presets and SVG files. This does not restart Klipper.</p>
+<h2 id="optional-settings">Optional settings<a class="headerlink" href="#optional-settings" title="Permanent link">&para;</a></h2>
+<p>Choose these settings under option <strong>2</strong> or <strong>3</strong>. Press Enter to skip an option.
 Skipping an option does not remove a setting that is already active.</p>
 <h2 id="ssh-startup-recovery">SSH startup recovery<a class="headerlink" href="#ssh-startup-recovery" title="Permanent link">&para;</a></h2>
 <p>The <code>--ssh</code> option adds the <code>ssh_rescue.cfg</code> macro. Thirty seconds after
@@ -619,7 +734,7 @@ data must be present. Restart the printer to apply the change fully.</p>
 <p>This option can upload printer configuration files to GitHub. It is
 separate from the <a href="../recovery/">local recovery copies</a>.</p>
 <ol>
-<li>Choose <strong>4</strong> to prepare Klipper-Backup. Entware and <code>opkg</code> are required.
+<li>Choose <strong>4</strong> to prepare Klipper-Backup. The installer can set up Entware.
    The installer checks for an existing Git directory inside the config
    folder and stops if it finds one.</li>
 <li>Review <code>/usr/data/klipper-backup/.env</code> locally. Set your own username,

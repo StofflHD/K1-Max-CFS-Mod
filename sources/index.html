@@ -601,8 +601,8 @@ models and unrelated extensions are outside the scope of this mod.</p>
 and <a href="https://github.com/StofflHD/K1-Max-CFS-Mod/blob/k1-cfs/LICENSE">license</a>
 for upstream details.</p>
 <h2 id="what-was-tested">What was tested<a class="headerlink" href="#what-was-tested" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/StofflHD/K1-Max-CFS-Mod/commit/5ec0285b8e209e95d1b4d91d332778f3e9545580">tested installer</a>
-passed nine offline tests covering the menu, fresh preflight, migration,
+<p>The <a href="https://github.com/StofflHD/K1-Max-CFS-Mod/commit/85bc72cb0ee910e00e1704fbe4267aedda392652">tested installer</a>
+passed twelve offline tests covering the menu, fresh preflight, migration,
 repeated installation, restore, blocked states and optional settings.
 The pinned web packages were verified and extracted in a temporary directory.</p>
 <p>On an existing K1 Max with CFS, the installer backed up and verified ten
@@ -618,6 +618,12 @@ and the bridge reported T1A through T1D. Reapplying the profile required
 no changes. No factory reset, fresh service installation or print was
 performed. The fresh setup and automatic restart path still require
 a clean-device test.</p>
+<p>The expanded profile includes all eight K1 Max extension configurations,
+Entware, ffmpeg and both Creality logos. The printer's Jinja environment
+compiled 58 macro templates. Moonraker updated the checkout to <code>85bc72c</code>.
+The installer verified the existing extensions and both Fluidd logos.
+The installed Guilouz links can be migrated with option 3 after reviewing
+the preflight. This last migration was not run on the printer.</p>
 <p>To rerun the tests on a Linux host from the installer checkout:</p>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-B<span class="w"> </span>tests/test_setup.py
 </code></pre></div>

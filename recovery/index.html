@@ -448,6 +448,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#useful-macros-backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      Useful Macros backups
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -542,6 +551,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#useful-macros-backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      Useful Macros backups
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -583,8 +601,8 @@ a separate copy of the complete configuration and any external targets.</p>
 <li>Confirm <strong>Ready</strong> and check the previous print-start configuration
    before using it again.</li>
 </ol>
-<p>The web stack and Klipper-Backup program installed by separate menu
-options remain on the printer. Restoring a profile does not roll Git
+<p>The web stack, Entware and Klipper-Backup program remain on the printer.
+Restoring a profile does not roll Git
 back to an earlier commit. If the previous setup included its own CFS
 macros or backup schedule, those settings can become active again.</p>
 <div class="admonition warning">
@@ -596,6 +614,14 @@ link target can prevent Klipper from loading the configuration.</p>
 directory before making further changes. Keep SSH available. The installer
 can roll back a file-write error, but a service failure after the files
 were written requires checking the logs and the saved installation state.</p>
+<h2 id="useful-macros-backups">Useful Macros backups<a class="headerlink" href="#useful-macros-backups" title="Permanent link">&para;</a></h2>
+<p>The <code>KLIPPER_BACKUP_CONFIG</code> and <code>MOONRAKER_BACKUP_DATABASE</code> prompts
+save private archives under <code>/usr/data/K1-Max-CFS-Mod-backup/local/</code>.
+Database backup and restore stop and start Moonraker. Keep SSH available.
+The restore commands retain the previous directory under a separate
+<code>before-restore-</code> folder. Restart the services and check the active
+settings before printing. These archives are separate from the profile
+baseline and the optional GitHub backup.</p>
 
 
 
