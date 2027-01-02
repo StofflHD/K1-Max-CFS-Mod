@@ -196,9 +196,16 @@ def plan(args, fresh=False):
         from bootstrap import backup_settings
         backup_settings(supplied=getattr(args, "backup_input", None))
         require(not (CFG / ".git").exists(), "Existing configuration Git directory. Review before enabling backup.")
-    updated = printer(read(PRINTER), options)
-    files = {PRINTER: updated.encode(), MACROS: macros(read(MACROS)).encode(),
-             MOON: moonraker(read(REPO / "files/moonraker/moonraker.conf") if fresh else read(MOON)).encode()}
+    restored = getattr(args, "restored", {})
+    def config(path):
+        return restored[path].decode() if path in restored else read(path)
+
+    updated = printer(config(PRINTER), options)
+    files = dict(restored)
+    files[PRINTER] = updated.encode()
+    files[MACROS] = macros(config(MACROS)).encode()
+    moon = read(REPO / "files/moonraker/moonraker.conf") if fresh and MOON not in restored else config(MOON)
+    files[MOON] = moonraker(moon).encode()
     for name in MODULES:
         path = EXTRAS / name
         if name != "cfs_afc_bridge.py" and path.is_file():
@@ -218,20 +225,20 @@ def plan(args, fresh=False):
     if not prusa.exists() or (prusa.is_symlink() and prusa.read_bytes() == source.read_bytes()):
         files[prusa] = source
     settings = KAMP / "KAMP_Settings.cfg"
-    if not settings.exists():
+    if settings not in restored and not settings.exists():
         files[settings] = (REPO / "files/kamp/KAMP_Settings.cfg").read_bytes()
     else:
-        existing = read(settings)
+        existing = config(settings)
         if sections(existing, "[respond]"):
             files[settings] = re.sub(r"(?m)^\[respond\].*\n", "", existing).encode()
         for name in KAMP_FILES:
-            require(sections(read(settings), "[include %s]" % name),
+            require(sections(existing, "[include %s]" % name),
                     "Missing KAMP include: " + name)
     for name in ("cfs_tool_skip.cfg", "cfs_slots.cfg", "ssh_rescue.cfg", "klipper_backup.cfg"):
         if sections(updated, "[include %s]" % name):
             target = CFG / name
             # Existing optional macros may contain local commands and backup settings.
-            if name in ("ssh_rescue.cfg", "klipper_backup.cfg") and target.is_file():
+            if name in ("ssh_rescue.cfg", "klipper_backup.cfg") and (target.is_file() or target in restored):
                 continue
             files[target] = REPO / "config" / name
     if args.helixscreen:
@@ -569,6 +576,8 @@ def main():
     for flag in ("ssh", "backup", "timezone", "helixscreen", "no-restart", "fresh"):
         parser.add_argument("--" + flag, action="store_true")
     parser.add_argument("--backup-stdin", action="store_true")
+    parser.add_argument("--restore-backup", action="store_true")
+    parser.add_argument("--restore-commit")
     args = parser.parse_args()
     args.backup_input = None
     if args.backup_stdin:
@@ -581,6 +590,24 @@ def main():
         return
     require(TEST or os.geteuid() == 0, "Run as root on the printer.")
     check_git()
+    if args.restore_backup:
+        require(args.backup and args.action in ("check", "install") and
+                (args.fresh or args.action == "check"), "Restore requires a fresh setup with backup enabled.")
+        import recovery
+        from bootstrap import backup_settings
+        settings = backup_settings(supplied=args.backup_input)
+        require(settings, "Missing private backup profile.")
+        commit, files = recovery.fetch(sys.modules[__name__], settings, args.restore_commit)
+        args.restored = recovery.prepare(sys.modules[__name__], files)
+        if not args.fresh:
+            idle()
+            plan(args)
+            for path, data in files.items():
+                require(path.is_file() and path.read_bytes() == data,
+                        "Backup differs from the active configuration: " + str(path.relative_to(CFG)))
+            print("Verified backup commit:", commit)
+            return
+        print("Restoring backup commit:", commit)
     if args.fresh:
         require(args.action in ("install", "check"), "Use --fresh only with check or install.")
         require(not args.no_restart, "A fresh installation requires service startup.")

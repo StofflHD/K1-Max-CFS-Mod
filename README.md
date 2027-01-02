@@ -149,7 +149,7 @@ pwsh -File scripts/windows-setup.ps1 -Action Verify
 To reset and reinstall from Windows, use the following command. The script
 compares the local profile with the printer, checks idle status and temperatures
 below 50 C, then asks you to type RESET. The factory reset erases settings,
-G-code, local backups and the SSH login key. Only the saved .env is restored.
+G-code, local backups and the SSH login key. The installer restores the saved .env and supported printer configuration from GitHub.
 Enable root SSH on the printer after reboot. The password option allows
 OpenSSH to prompt for the printer password after the reset. The host key
 must still match the known key. The script waits up to ten minutes for a new
@@ -159,7 +159,17 @@ boot ID and never repeats the reset automatically.
 pwsh -File scripts/windows-setup.ps1 -Action Reset -PasswordLogin
 ```
 
+The reset preflight downloads the GitHub backup, verifies its supported files
+against the live printer, and pins its commit for the same reset session.
+After reboot the installer restores printer.cfg, gcode_macro.cfg, box.cfg,
+printer_params.cfg, sensorless.cfg, fw_retract.cfg, SSH and backup macros,
+Moonraker settings, KAMP settings and saved variables when present.
+It rebuilds managed links and skips old service update entries for absent
+HelixScreen and Klipper-Backup Git checkouts. It does not import historical
+files, scripts, HelixScreen state, databases or print jobs.
+
 If SSH access returns later, resume with Install -PasswordLogin without another reset.
+A separate Install uses the latest configured backup branch.
 After reset, enable root SSH and verify the printer host key. Run the following
 command on the PC to clone the installer if needed and perform a fresh setup
 with backup enabled. The plain-text .env stays in %LOCALAPPDATA%/K1-Max-CFS-Mod outside the checkout. Its contents

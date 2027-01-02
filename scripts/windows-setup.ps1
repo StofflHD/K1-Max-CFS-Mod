@@ -76,7 +76,7 @@ print(pathlib.Path("/proc/sys/kernel/random/boot_id").read_text().strip())
     $before = Invoke-Printer $check
     if ($before -notmatch '^[a-f0-9-]{36}$') { throw 'Cannot confirm the printer boot ID.' }
     Write-Host "Factory reset will erase printer settings, G-code, local backups and SSH access on $Printer."
-    Write-Host 'Only the private .env is restored from this PC. Re-enable root SSH after reboot if needed.'
+    Write-Host 'The installer restores the private .env and supported printer settings from GitHub.'
     if ((Read-Host 'Type RESET to continue') -cne 'RESET') { throw 'Reset cancelled.' }
     if ((Invoke-Printer $check) -ne $before) { throw 'Printer state changed. Reset cancelled.' }
     $p = Open-Printer '/etc/init.d/S58factoryreset reset'
@@ -118,6 +118,7 @@ try {
         [IO.File]::Move($tmp,$file,$true)
     }
     $plain = [IO.File]::ReadAllBytes($file)
+    $restore = '--restore-backup'
     if ($Action -ne 'Install') {
         if ($null -eq $source) { $source = Read-Profile }
         if ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($source)) -ne
@@ -126,9 +127,17 @@ try {
         }
         Write-Host "Private profile verified at $file"
         if ($Action -ne 'Reset') { return }
+        $check = Invoke-Printer 'cd /usr/data/K1-Max-CFS-Mod && sh helper.sh check --backup --restore-backup'
+        if ($check -notmatch 'Verified backup commit: ([a-f0-9]{40})') {
+            throw 'Cannot verify the active configuration against GitHub. Reset cancelled.'
+        }
+        $commit = $Matches[1]
+        Write-Host "Verified GitHub backup $commit"
+        $restore += " --restore-commit $commit"
         Reset-Printer
     }
-    $p = Open-Printer 'cd /usr/data && { test -d K1-Max-CFS-Mod || git clone --single-branch --branch k1-cfs https://github.com/StofflHD/K1-Max-CFS-Mod.git </dev/null; } && cd K1-Max-CFS-Mod && sh helper.sh install --fresh --backup --backup-stdin'
+    $install = 'cd /usr/data && { test -d K1-Max-CFS-Mod || git clone --single-branch --branch k1-cfs https://github.com/StofflHD/K1-Max-CFS-Mod.git </dev/null; } && cd K1-Max-CFS-Mod && sh helper.sh install --fresh --backup --backup-stdin'
+    $p = Open-Printer "$install $restore"
     try {
         $p.StandardInput.BaseStream.Write($plain,0,$plain.Length)
         $p.StandardInput.Close()

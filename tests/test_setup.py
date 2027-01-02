@@ -306,6 +306,30 @@ gcode:
         self.assertFalse((disabled.parent / "web-server").exists())
         self.assertTrue(disabled.is_file())
 
+    def test_restore_profile(self):
+        import recovery
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        files = {
+            self.printer: self.printer.read_bytes() + b"[include fw_retract.cfg]\n",
+            self.macros: self.macros.read_bytes(),
+            self.moon: self.moon.read_bytes() + b"[update_manager helixscreen]\ntype: web\n",
+            self.cfg / "box.cfg": b"[box]\n",
+            self.cfg / "fw_retract.cfg": b"[firmware_retraction]\n",
+            self.kamp / "KAMP_Settings.cfg": (REPO / "files/kamp/KAMP_Settings.cfg").read_bytes(),
+        }
+        args = SimpleNamespace(ssh=False, backup=False, timezone=False, helixscreen=False, fresh=True)
+        with patch.multiple(setup, ROOT=self.root, DATA=self.root / "usr/data", CFG=self.cfg,
+                            PRINTER=self.printer, MACROS=self.macros, MOON=self.moon, KAMP=self.kamp,
+                            EXTRAS=self.extras, TEST=True):
+            args.restored = recovery.prepare(setup, files)
+            plan = setup.plan(args, fresh=True)
+            self.assertEqual(plan[self.cfg / "fw_retract.cfg"], files[self.cfg / "fw_retract.cfg"])
+            self.assertNotIn(b"update_manager helixscreen", plan[self.moon])
+            self.assertIn(b"[include fw_retract.cfg]", plan[self.printer])
+            self.assertEqual(plan[self.kamp / "Start_Print.cfg"], REPO / "files/kamp/Start_Print.cfg")
+            self.assertEqual(plan[self.cfg / "cfs_slots.cfg"], REPO / "config/cfs_slots.cfg")
+
     def test_backup_in_single_install(self):
         import bootstrap
         from unittest.mock import patch
