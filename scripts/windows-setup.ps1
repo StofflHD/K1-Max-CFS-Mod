@@ -8,7 +8,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $folder = Join-Path $env:LOCALAPPDATA 'K1-Max-CFS-Mod'
-$file = Join-Path $folder 'klipper-backup.dpapi'
+$file = Join-Path $folder '.env'
 $sshPath = Join-Path $env:SystemRoot 'System32/OpenSSH/ssh.exe'
 $sshOptions = @('-F','none','-T','-a','-x','-o','BatchMode=yes','-o','IdentitiesOnly=yes',
     '-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no','-o','ConnectTimeout=10',
@@ -44,20 +44,19 @@ $source = $null
 try {
     if ($Action -eq 'Save') {
         $source = Read-Profile
-        $encrypted = [Security.Cryptography.ProtectedData]::Protect($source,$null,'CurrentUser')
         [IO.Directory]::CreateDirectory($folder) | Out-Null
         $tmp = Join-Path $folder ([IO.Path]::GetRandomFileName())
-        [IO.File]::WriteAllBytes($tmp,$encrypted)
+        [IO.File]::WriteAllBytes($tmp,$source)
         [IO.File]::Move($tmp,$file,$true)
     }
-    $plain = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($file),$null,'CurrentUser')
+    $plain = [IO.File]::ReadAllBytes($file)
     if ($Action -ne 'Install') {
         if ($null -eq $source) { $source = Read-Profile }
         if ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($source)) -ne
             [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($plain))) {
             throw 'The saved profile differs from the printer.'
         }
-        Write-Host "Encrypted profile verified at $file"
+        Write-Host "Private profile verified at $file"
         return
     }
     $p = Open-Printer 'cd /usr/data && { test -d K1-Max-CFS-Mod || git clone --single-branch --branch k1-cfs https://github.com/StofflHD/K1-Max-CFS-Mod.git </dev/null; } && cd K1-Max-CFS-Mod && sh helper.sh install --fresh --backup --backup-stdin'

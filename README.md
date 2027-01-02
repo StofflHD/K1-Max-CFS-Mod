@@ -137,7 +137,7 @@ Moonraker. Restart both before using the profile.
 
 ## Windows backup recovery
 
-Use PowerShell 7 on the same Windows account and PC. The script uses Windows
+Use PowerShell 7 on the PC holding the private profile. The script uses Windows
 OpenSSH with a verified host key and the existing printer SSH identity.
 Adjust -Printer and -Identity if needed. Save the private profile before reset.
 
@@ -148,7 +148,7 @@ pwsh -File scripts/windows-setup.ps1 -Action Verify
 
 After reset, enable root SSH and verify the printer host key. Run the following
 command on the PC to clone the installer if needed and perform a fresh setup
-with backup enabled. The encrypted profile stays in LocalAppData. Its contents
+with backup enabled. The plain-text .env stays in %LOCALAPPDATA%/K1-Max-CFS-Mod outside the checkout. Its contents
 travel through SSH standard input and are saved in the printer's private .env.
 An existing printer profile takes precedence.
 
