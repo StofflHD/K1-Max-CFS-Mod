@@ -103,4 +103,4 @@ Choose one setup path. Use `--fresh` only for an idle printer without
 a web stack. `verify` checks the active Klipper objects, CFS commands
 and the Moonraker update entry. Use `--no-restart` with a regular
 installation or uninstall to defer service restarts.
-The `--backup` flag requires a configured Klipper-Backup installation.
+Use `sh helper.sh install --fresh --backup` for a single interactive installation with GitHub backup.

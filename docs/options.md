@@ -63,14 +63,9 @@ data must be present. Restart the printer to apply the change fully.
 This option can upload printer configuration files to GitHub. It is
 separate from the [local recovery copies](recovery.md).
 
-1. Choose **4** to prepare Klipper-Backup. The installer can set up Entware.
-   The installer checks for an existing Git directory inside the config
-   folder and stops if it finds one.
-2. Review `/usr/data/klipper-backup/.env` locally. Set your own username,
-   private repository and token. Review the backup paths and exclusions.
-   Keep the token out of configuration files and support requests.
-3. Choose **3** and enable the configured backup. The installer rejects
-   placeholder credentials. It does not test the credentials against GitHub.
+1. Choose **2** after a reset or **3** for an existing profile. Enable GitHub backup during setup.
+2. The installer uses the existing private `/usr/data/klipper-backup/.env` or prompts for the owner, repository and token. It hides the token and stores the file locally. Keep a private copy outside the printer for recovery.
+3. The same run installs the bundled uploader and dependencies. Option **4** remains available for preparing a custom template. Check the destination and upload paths before enabling uploads.
 4. The `KLIPPER_BACKUP` macro runs on demand and is scheduled 120 seconds
    after Klipper starts. It skips active or paused jobs.
 
