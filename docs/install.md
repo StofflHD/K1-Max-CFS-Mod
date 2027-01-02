@@ -49,7 +49,7 @@ Confirm idle status yourself because Moonraker is not running yet.
 Select **2** and confirm the printer is idle and the stack is absent.
 Choose optional settings and confirm the installation. The script checks
 the CFS profile before extracting the local packages. It verifies the Moonraker and
-Nginx archives and Fluidd v1.38.2 against pinned SHA-256 digests, starts
+Nginx 1.30.9 archives and Fluidd v1.39.0 against pinned SHA-256 digests, starts
 the web services and waits for Klipper to report **Ready**. It then
 applies the CFS profile and [K1 Max extensions](options.md#included-extensions)
 in the same run. Setup uses the bundled Entware feed and needs no upstream downloads.

@@ -11,7 +11,7 @@ separately so the printer checkout stays small.
 | [Guilouz Helper Script](https://github.com/Guilouz/Creality-Helper-Script/tree/b46787a61b3ce2f04ec04d115a73a46c26814057) | KAMP components, virtual pins, G-code shell support and the K1 web stack. |
 | [cmtergomes CFS KAMP](https://github.com/cmtergomes/Creality-K1-CFS-KAMP/tree/d11eb78bf0a6fffe4731626af265923ce983414e) | Adaptive print start with the Creality CFS loading sequence. |
 | [StofflHD K1-Max-CFS](https://github.com/StofflHD/K1-Max-CFS/tree/b4d72c888ee2dfa95bcbce457d9ea0c81d80b7c1) | Empty-slot check, Fluidd bridge, first-tool handling, temperature restoration, SSH recovery, backup macro and OrcaSlicer examples. |
-| [Fluidd v1.38.2](https://github.com/fluidd-core/fluidd/releases/tag/v1.38.2) | Web interface for the optional fresh setup. |
+| [Fluidd v1.39.0](https://github.com/fluidd-core/fluidd/releases/tag/v1.39.0) | Web interface for the optional fresh setup. |
 | [Klipper-Backup](https://github.com/Staubgeborener/klipper-backup) | Optional GitHub backup program. |
 
 The [original Guilouz Wiki](https://github.com/Guilouz/Creality-Helper-Script-Wiki)
@@ -53,6 +53,8 @@ all four CFS slots were available and the timelapse settings responded.
 Moonraker updated the installer to e893dfb and loaded the three persistent
 Fluidd files. Its release extractor preserved them in a temporary test.
 The fresh setup removal and restoration were tested offline.
+
+The K1 Max passed HTTP and WebSocket checks for all four CFS slots with Nginx 1.30.9 and Moonraker v0.11.0-41. FFmpeg 9.0.3 encoded and decoded a two-frame MP4. Fluidd 1.39.0 served both original logos. See the [runtime notes](https://github.com/StofflHD/K1-Max-CFS-Mod/blob/k1-cfs/SOURCES.md).
 
 To rerun the tests on a Linux host from the installer checkout:
 

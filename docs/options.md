@@ -3,9 +3,9 @@
 ## Included extensions
 
 Options **2** and **3** install the complete K1 Max profile. The installer
-reuses an existing Entware setup and adds ffmpeg if necessary. On a fresh
-system it installs Entware from the MIPS feed. Keep the printer connected
-to the network until the package installation finishes.
+reuses existing Entware installations. Fresh setups use the bundled MIPS feed.
+Timelapse uses the bundled FFmpeg 9.0.3 renderer for JPEG frames and H.264 MP4.
+The installer preserves custom renderer paths and the general-purpose Entware binary.
 
 | Component | What the profile adds |
 | --- | --- |
