@@ -31,7 +31,7 @@ install_profile() {
   if ask "Enable SSH startup recovery?"; then set -- "$@" --ssh; fi
   if ask "Use Thumbnail Only in HelixScreen?"; then set -- "$@" --helixscreen; fi
   if ask "Set timezone to Europe/Berlin?"; then set -- "$@" --timezone; fi
-  if ask "Enable configured Klipper-Backup? This uploads configuration to GitHub."; then set -- "$@" --backup; fi
+  if ask "Set up Klipper-Backup and upload configuration to GitHub?"; then set -- "$@" --backup; fi
   if [ "$fresh" != fresh ] && ask "Skip service restarts?"; then set -- "$@" --no-restart; fi
   printf "Selected: install %s\n" "$*"
   setup check "$@" || return 0

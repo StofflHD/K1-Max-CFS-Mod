@@ -93,11 +93,12 @@ update entries remain intact.
 - **HelixScreen** sets the preview to Thumbnail Only. The display service
   restarts while this setting is changed.
 - **Europe/Berlin** changes the timezone. Restart the printer to apply it fully.
-- **Klipper-Backup** is separate from the local recovery copy. Option 4
-  prepares the optional GitHub uploader using Entware, including util-linux flock. Set your own private
-  destination and credentials locally in `/usr/data/klipper-backup/.env`
-  and review the files to be uploaded before enabling backup in option 3.
-  An existing backup include is preserved. No token is requested by the menu.
+- **Klipper-Backup** is separate from the local recovery copy. Choose backup during option 2 or 3.
+  The installer sets up the bundled uploader and dependencies, including flock,
+  and enables the macro in one run. It reuses /usr/data/klipper-backup/.env.
+  If missing, enter the GitHub owner, private repository and token in the
+  terminal. The token is hidden and stored locally. Option 4 prepares a
+  template for custom settings. Review the upload paths before enabling backup.
 
 ## Recovery
 
@@ -124,6 +125,7 @@ sh helper.sh uninstall
 
 Choose one setup path. Use `--fresh` only for an idle printer with no web stack.
 The fresh setup requires the rooted official CFS firmware and SSH.
+Use `sh helper.sh install --fresh --backup` for one interactive installation with GitHub backup.
 It installs the K1 compatibility scripts for sudo, systemctl and supervisorctl.
 Both Klipper modules (virtual_pins and gcode_shell_command) and the optional
 Prusa_Slicer.cfg are bundled. The PrusaSlicer include is disabled by default.
@@ -131,8 +133,7 @@ All installation packages are included in this repository. After cloning,
 setup uses only the local checkout. Online updates and cloud backups still
 require network access.
 Use `--no-restart` for an existing installation or uninstall to defer restarting Klipper and
-Moonraker. Restart both before using the profile. `--backup` requires a
-configured Klipper-Backup installation.
+Moonraker. Restart both before using the profile.
 
 ## Scope and testing
 

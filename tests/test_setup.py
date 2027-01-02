@@ -306,6 +306,27 @@ gcode:
         self.assertFalse((disabled.parent / "web-server").exists())
         self.assertTrue(disabled.is_file())
 
+    def test_backup_in_single_install(self):
+        import bootstrap
+        from unittest.mock import patch
+        data = self.root / "usr/data"
+        env = data / "klipper-backup/.env"
+        settings = (REPO / "scripts/klipper-backup.env.example").read_bytes()
+        settings = settings.replace(b"DEIN_TOKEN", b"test-only").replace(b"YOUR_USERNAME", b"owner")
+        settings = settings.replace(b"YOUR_PRIVATE_REPOSITORY", b"backup")
+        with patch.multiple(bootstrap, DATA=data, CFG=self.cfg, TEST=False), \
+                patch.object(bootstrap, "check_git"), patch.object(setup.entware, "prepare"), \
+                patch.object(setup.entware, "install_packages") as packages:
+            bootstrap.backup_setup(settings)
+            self.assertIn("flock", packages.call_args.args)
+            self.assertEqual(env.read_bytes(), settings)
+            self.assertTrue((env.parent / "script.sh").is_file())
+            bootstrap.backup_setup(b"replacement")
+            self.assertEqual(env.read_bytes(), settings)
+        self.command("install", "--backup")
+        self.assertIn("[include klipper_backup.cfg]", self.printer.read_text())
+        self.assertTrue((self.cfg / "klipper_backup.cfg").is_file())
+
     def test_backup_requires_configuration(self):
         folder = self.root / "usr/data/klipper-backup"
         folder.mkdir()

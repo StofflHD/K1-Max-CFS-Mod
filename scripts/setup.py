@@ -193,14 +193,8 @@ def plan(args, fresh=False):
         options.add("ssh_rescue.cfg")
     if args.backup:
         options.add("klipper_backup.cfg")
-        env = DATA / "klipper-backup/.env"
-        require((DATA / "klipper-backup/script.sh").is_file() and env.is_file(),
-                "Configure Klipper-Backup first. See the backup option in the menu.")
-        values = dict(re.findall(r"(?m)^(github_(?:token|username|repository))=(.+)$", read(env)))
-        for key in ("github_token", "github_username", "github_repository"):
-            value = values.get(key, "").strip().strip("\"'")
-            require(value and not value.startswith(("DEIN_", "YOUR_")),
-                    "Complete the private backup settings before enabling automatic uploads.")
+        from bootstrap import backup_settings
+        backup_settings()
         require(not (CFG / ".git").exists(), "Existing configuration Git directory. Review before enabling backup.")
     updated = printer(read(PRINTER), options)
     files = {PRINTER: updated.encode(), MACROS: macros(read(MACROS)).encode(),
@@ -590,6 +584,9 @@ def main():
         if args.action == "check":
             print("Fresh setup preflight passed. No files changed.")
             return
+        if args.backup:
+            from bootstrap import backup_setup, backup_settings
+            backup_setup(backup_settings(prompt=True))
         entware.ensure_ffmpeg(sys.modules[__name__])
         install_stack()
         wait_ready()
@@ -623,6 +620,9 @@ def main():
         return
     if not TEST and not args.fresh:
         verify_managed(load_state(), allow_fluidd_update=True)
+        if args.backup:
+            from bootstrap import backup_setup, backup_settings
+            backup_setup(backup_settings(prompt=True))
         entware.ensure_ffmpeg(sys.modules[__name__])
     apply(files, restart=not args.no_restart)
 

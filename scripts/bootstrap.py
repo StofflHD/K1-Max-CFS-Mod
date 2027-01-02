@@ -1,5 +1,7 @@
 """Optional first-time setup for a stock, rooted K1 Max. Never replace an existing stack."""
 import os
+import re
+import sys
 from pathlib import Path
 import shutil
 import subprocess
@@ -78,13 +80,43 @@ def install_stack():
     print("Stack installed. Check Fluidd on port 4408 and Klipper Ready before continuing.")
 
 
-def backup_setup():
+def backup_settings(prompt=False):
+    """Reuse the local profile or collect new credentials only on an interactive install."""
+    env = DATA / "klipper-backup/.env"
+    require(not env.is_symlink(), "Refusing linked backup credentials.")
+    if env.is_file():
+        text = env.read_text()
+    else:
+        text = (REPO / "scripts/klipper-backup.env.example").read_text()
+        if not prompt:
+            require(sys.stdin.isatty(), "Provide a private Klipper-Backup .env or run the menu interactively.")
+            print("GitHub backup credentials will be requested during installation.")
+            return None
+        import getpass
+        require(sys.stdin.isatty() and sys.stderr.isatty(), "Use an interactive terminal for backup credentials.")
+        for key, label in (("github_username", "GitHub owner"), ("github_repository", "Private repository name"),
+                           ("github_token", "GitHub token")):
+            value = getpass.getpass(label + ": ") if key == "github_token" else input(label + ": ")
+            require(re.fullmatch(r"[A-Za-z0-9_.-]+", value), "Invalid GitHub backup setting.")
+            text = re.sub(r"(?m)^" + key + r"=.*$", key + "=" + value, text)
+    values = dict(re.findall(r"(?m)^(github_(?:token|username|repository))=(.+)$", text))
+    for key in ("github_token", "github_username", "github_repository"):
+        value = values.get(key, "").strip().strip("\"'")
+        require(value and not value.startswith(("DEIN_", "YOUR_")),
+                "Complete the private backup settings before enabling automatic uploads.")
+    return text.encode()
+
+
+def backup_setup(settings=None):
     require(not TEST, "GitHub backup setup is disabled in test mode.")
     check_git()
-    from setup import idle
-    idle()
+    if settings is None:
+        from setup import idle
+        idle()
     folder = DATA / "klipper-backup"
     require(not (CFG / ".git").exists(), "Existing config Git directory. Review before enabling backup.")
+    require(not folder.is_symlink() and (not folder.exists() or (folder / "script.sh").is_file()),
+            "Incomplete Klipper-Backup installation. Review the existing directory.")
     import entware
     import setup
     entware.prepare(setup)
@@ -102,8 +134,11 @@ def backup_setup():
             stage.rename(folder)
     env = folder / ".env"
     if not env.exists():
-        write(env, (REPO / "scripts/klipper-backup.env.example").read_bytes(), 0o600)
-    print("Configure the private .env file locally, then enable backup in the install menu.")
+        write(env, settings or (REPO / "scripts/klipper-backup.env.example").read_bytes(), 0o600)
+    if settings is None:
+        print("Configure the private .env file locally, then enable backup in the install menu.")
+    else:
+        print("Klipper-Backup is ready.")
 
 
 if __name__ == "__main__":
