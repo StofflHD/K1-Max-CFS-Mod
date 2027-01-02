@@ -79,7 +79,7 @@ gcode:
             with self.assertRaisesRegex(ValueError, "T1C.*T1D"):
                 obj._cmd_verify_start(cmd)
             obj._build = lambda t: {"lane:T1C": {"load": False}}
-            with self.assertRaisesRegex(ValueError, "T1C ist leer"):
+            with self.assertRaisesRegex(ValueError, "T1C is empty"):
                 obj._cmd_precheck_filament(cmd)
             self.assertIsNone(obj.start_slot)
             cmd.get.return_value = "T1A"

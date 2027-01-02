@@ -406,21 +406,21 @@ class CfsAfcBridge(object):
 
     def _require_idle(self, gcmd):
         if self.box is None:
-            self._fail(gcmd, "kein CFS-Objekt [box] gefunden")
+            self._fail(gcmd, "CFS object [box] not found")
         if self.busy:
-            self._fail(gcmd, "es laeuft bereits eine CFS-Aktion (%s)"
+            self._fail(gcmd, "A CFS operation is already in progress (%s)"
                        % self.busy)
         state = self._print_state(self._now())
         if state in ("printing", "paused"):
-            self._fail(gcmd, "nicht waehrend eines Drucks (%s)" % state)
+            self._fail(gcmd, "Unavailable during a print (%s)" % state)
 
     def _lane_param(self, gcmd, snap, name="LANE"):
         lane = _clean(gcmd.get(name, "")).upper()
         if not LANE_RE.match(lane):
-            self._fail(gcmd, "ungueltiger Slot '%s' (erwartet T1A..T4D)"
+            self._fail(gcmd, "Invalid slot '%s' (expected T1A..T4D)"
                        % lane)
         if lane not in snap["AFC"]["lanes"]:
-            self._fail(gcmd, "Slot %s gehoert zu keinem verbundenen CFS"
+            self._fail(gcmd, "Slot %s is not on a connected CFS"
                        % lane)
         return lane
 
@@ -498,8 +498,8 @@ class CfsAfcBridge(object):
     # Commands
     def _cmd_stub(self, gcmd):
         gcmd.respond_info(
-            "CFS AFC bridge: '%s' wird vom CFS nicht unterstuetzt bzw. ist "
-            "abgeschaltet (enable_commands)." % gcmd.get_command())
+            "CFS AFC bridge: '%s' is unsupported by CFS or "
+            "disabled (enable_commands)." % gcmd.get_command())
 
     def _load_weights(self):
         try:
@@ -520,7 +520,7 @@ class CfsAfcBridge(object):
         except ValueError:
             weight = -1
         if not 0 <= weight <= 5000:
-            self._fail(gcmd, "ungueltiges Gewicht (0..5000 g)")
+            self._fail(gcmd, "Invalid weight (0..5000 g)")
         self.weights[lane] = weight
         try:
             tmp = WEIGHTS_PATH + ".tmp"
@@ -540,23 +540,23 @@ class CfsAfcBridge(object):
         lane = self._lane_param(gcmd, snap)
         data = snap["lane:" + lane]
         if not data["load"]:
-            self._fail(gcmd, "Slot %s ist leer" % lane)
+            self._fail(gcmd, "Slot %s is empty" % lane)
         try:
             if int(self.box.get_status(self._now()).get("enable", 1)) != 1:
-                self._fail(gcmd, "CFS ist deaktiviert (Spulenhalter-Modus)")
+                self._fail(gcmd, "CFS is disabled (spool holder mode)")
         except (TypeError, ValueError):
             pass
         loaded = snap["AFC"]["current_load"]
         head = snap["extruder"]["tool_start_status"]
         if loaded == lane:
-            self._set_message("%s ist bereits geladen" % lane)
-            gcmd.respond_info("CFS AFC bridge: %s ist bereits geladen" % lane)
+            self._set_message("%s is already loaded" % lane)
+            gcmd.respond_info("CFS AFC bridge: %s is already loaded" % lane)
             return
         temp = data.get("extruder_temp")
         flush_temp = temp
         if not temp:
-            self._fail(gcmd, "Material von %s unbekannt - erst Material "
-                       "eintragen (SET_MATERIAL)" % lane)
+            self._fail(gcmd, "Unknown material in %s. Set the material "
+                       "first (SET_MATERIAL)" % lane)
         old_temp = self._lane_temp(snap, loaded)
         if head and old_temp:
             temp = max(temp, old_temp)
@@ -576,7 +576,7 @@ class CfsAfcBridge(object):
                     "BOX_EXTRUDER_EXTRUDE TNN=%s\n"
                     "BOX_MATERIAL_FLUSH TEMP=%d" % (lane, lane, flush_temp))
         gcmd.respond_info("CFS AFC bridge: %s %s (%d C)" % (
-            "wechsle auf" if head else "lade", lane, temp))
+            "Switching to" if head else "Loading", lane, temp))
         self.busy = "Loading"
         previous = None
         try:
@@ -586,23 +586,23 @@ class CfsAfcBridge(object):
         except Exception as e:
             self.busy = None
             self._restore_target(previous)
-            self._set_message("Laden von %s fehlgeschlagen: %s" % (lane, e),
+            self._set_message("Failed to load %s: %s" % (lane, e),
                               "error")
             raise
         self.busy = None
         self._restore_target(previous)
-        self._set_message("%s geladen" % lane)
+        self._set_message("%s loaded" % lane)
 
     def _unload(self, gcmd, snap):
         loaded = snap["AFC"]["current_load"]
         head = snap["extruder"]["tool_start_status"]
         if not head:
-            self._set_message("kein Filament im Druckkopf")
-            gcmd.respond_info("CFS AFC bridge: kein Filament im Druckkopf")
+            self._set_message("No filament in the toolhead")
+            gcmd.respond_info("CFS AFC bridge: No filament in the toolhead")
             return
         temp = self._lane_temp(snap, loaded) or self.default_temp
-        gcmd.respond_info("CFS AFC bridge: entlade %s (%d C)"
-                          % (loaded or "Druckkopf", temp))
+        gcmd.respond_info("CFS AFC bridge: Unloading %s (%d C)"
+                          % (loaded or "toolhead", temp))
         self.busy = "Ejecting"
         previous = None
         try:
@@ -613,11 +613,11 @@ class CfsAfcBridge(object):
         except Exception as e:
             self.busy = None
             self._restore_target(previous)
-            self._set_message("Entladen fehlgeschlagen: %s" % e, "error")
+            self._set_message("Unloading failed: %s" % e, "error")
             raise
         self.busy = None
         self._restore_target(previous)
-        self._set_message("%s entladen" % (loaded or "Druckkopf"))
+        self._set_message("%s unloaded" % (loaded or "toolhead"))
 
     def _cmd_tool_unload(self, gcmd):
         self._require_idle(gcmd)
@@ -626,7 +626,7 @@ class CfsAfcBridge(object):
         if _clean(gcmd.get("LANE", "")):
             lane = self._lane_param(gcmd, snap)
             if loaded and lane != loaded:
-                self._fail(gcmd, "%s ist nicht geladen (geladen: %s)"
+                self._fail(gcmd, "%s is not loaded (loaded: %s)"
                            % (lane, loaded))
         self._unload(gcmd, snap)
 
@@ -637,10 +637,10 @@ class CfsAfcBridge(object):
         if snap["AFC"]["current_load"] == lane:
             self._unload(gcmd, snap)
             return
-        self._set_message("%s steckt nicht im Druckkopf - nichts zu tun"
+        self._set_message("%s is not in the toolhead. No action needed"
                           % lane)
-        gcmd.respond_info("CFS AFC bridge: %s ist nicht im Druckkopf, das "
-                          "CFS haelt nicht geladene Slots selbst" % lane)
+        gcmd.respond_info("CFS AFC bridge: %s is not in the toolhead. "
+                          "CFS manages unloaded slots automatically" % lane)
 
     def _cmd_set_map(self, gcmd):
         self._require_idle(gcmd)
@@ -649,13 +649,13 @@ class CfsAfcBridge(object):
         tool = _clean(gcmd.get("MAP", "")).upper()
         m = TOOL_RE.match(tool)
         if not m or not 0 <= int(m.group(1)) <= 15:
-            self._fail(gcmd, "ungueltiges Tool '%s' (erwartet T0..T15)"
+            self._fail(gcmd, "Invalid tool '%s' (expected T0..T15)"
                        % tool)
         n = int(m.group(1))
         key = _slot_name(n // 4 + 1, n % 4)
         self._run("BOX_MODIFY_TN %s=%s" % (key, lane))
         self._set_message("%s -> %s" % (tool, lane))
-        gcmd.respond_info("CFS AFC bridge: %s nutzt jetzt Slot %s "
+        gcmd.respond_info("CFS AFC bridge: %s now uses slot %s "
                           "(BOX_MODIFY_TN %s=%s)" % (tool, lane, key, lane))
 
     def _cmd_set_color(self, gcmd):
@@ -664,12 +664,12 @@ class CfsAfcBridge(object):
         lane = self._lane_param(gcmd, snap)
         color = _clean(gcmd.get("COLOR", "")).lstrip("#").upper()[:6]
         if not HEX_RE.match(color):
-            self._fail(gcmd, "ungueltige Farbe '%s' (erwartet RRGGBB)"
+            self._fail(gcmd, "Invalid color '%s' (expected RRGGBB)"
                        % color)
         self._run("BOX_MODIFY_TN_DATA ADDR=%s NUM=%s PART=color_value "
                   "DATA=0%s\nBOX_UPDATE_SAME_MATERIAL_LIST"
                   % (lane[1], lane[2], color))
-        self._set_message("%s Farbe #%s" % (lane, color))
+        self._set_message("%s color #%s" % (lane, color))
 
     def _cmd_set_material(self, gcmd):
         self._require_idle(gcmd)
@@ -680,13 +680,13 @@ class CfsAfcBridge(object):
         if code is None:
             known = sorted(set(i["type"] for i in self.materials.values()
                                if i["brand"].lower() == "generic"))
-            self._fail(gcmd, "Material '%s' nicht in der CFS-Datenbank. "
-                       "Moeglich: %s" % (_clean(text), ", ".join(known)))
+            self._fail(gcmd, "Material '%s' not found in the CFS database. "
+                       "Available: %s" % (_clean(text), ", ".join(known)))
         self._run("BOX_MODIFY_TN_DATA ADDR=%s NUM=%s PART=material_type "
                   "DATA=%s\nBOX_UPDATE_SAME_MATERIAL_LIST"
                   % (lane[1], lane[2], code))
         self._set_message("%s = %s" % (lane, info["name"]))
-        gcmd.respond_info("CFS AFC bridge: %s = %s (Code %s, Spuelen %s C)"
+        gcmd.respond_info("CFS AFC bridge: %s = %s (Code %s, flush %s C)"
                           % (lane, info["name"], code, info["nozzle"]))
 
 
@@ -705,8 +705,8 @@ class CfsAfcBridge(object):
                 matches = [lane for lane, tools in self._tool_map().items()
                            if tool in tools]
                 if len(matches) != 1 or not LANE_RE.fullmatch(matches[0]):
-                    raise gcmd.error("CFS: ungueltige Werkzeugzuordnung fuer " + tool)
-                gcmd.respond_info("CFS: Startwerkzeug %s -> %s" % (tool, matches[0]))
+                    raise gcmd.error("CFS: Invalid tool mapping for " + tool)
+                gcmd.respond_info("CFS: Start tool %s -> %s" % (tool, matches[0]))
                 return matches[0]
         tcmd = _clean(box.get("t_command", ""))
         m = re.match(r"T(\d+)$", tcmd)
@@ -738,24 +738,24 @@ class CfsAfcBridge(object):
             return
         slot = self._precheck_target(gcmd, box)
         if slot is None:
-            gcmd.respond_info("CFS Vorabpruefung: Slot nicht bestimmbar, "
-                              "uebersprungen")
+            gcmd.respond_info("CFS precheck: Cannot determine the slot. "
+                              "Skipping check.")
             return
         snap = self._build(self._now())
         data = snap.get("lane:" + slot)
         if data is None:
-            gcmd.respond_info("CFS Vorabpruefung: %s unbekannt, uebersprungen"
+            gcmd.respond_info("CFS precheck: %s unknown, skipped"
                               % slot)
             return
         if not data.get("load"):
-            self._set_message("Slot %s ist leer - Druck abgebrochen" % slot,
+            self._set_message("Slot %s is empty. Print aborted" % slot,
                               "error")
             raise gcmd.error(
-                "CFS: Slot %s ist leer. Spule einlegen oder im Slicer einen "
-                "anderen Slot waehlen." % slot)
+                "CFS: Slot %s is empty. Insert a spool or select a "
+                "different slot in the slicer." % slot)
         self.start_slot = slot
-        self._set_message("Startslot %s bereit" % slot)
-        gcmd.respond_info("CFS Vorabpruefung: %s hat Filament" % slot)
+        self._set_message("Start slot %s is ready" % slot)
+        gcmd.respond_info("CFS precheck: %s has filament" % slot)
 
     def _cmd_verify_start(self, gcmd):
         expected = self.start_slot
@@ -764,10 +764,10 @@ class CfsAfcBridge(object):
             return
         loaded = self._build(self._now())["AFC"]["current_lane"]
         if loaded != expected:
-            msg = "CFS: Startslot %s erwartet, geladen: %s" % (expected, loaded or "unbekannt")
+            msg = "CFS: Expected start slot %s, loaded: %s" % (expected, loaded or "unknown")
             self._set_message(msg, "error")
             raise gcmd.error(msg)
-        gcmd.respond_info("CFS: Startslot %s bestaetigt" % expected)
+        gcmd.respond_info("CFS: Start slot %s confirmed" % expected)
 
     def _cmd_status(self, gcmd):
         snap = self._build(self.printer.get_reactor().monotonic())
