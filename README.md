@@ -47,8 +47,8 @@ the Creality web server and Monitor. Uninstall restores the saved binaries.
 
 The extensions use the K1 MIPS Python 3.8 runtime, matplotlib 2.2.3 and
 the official CFS firmware. Entware uses the MIPS little-endian feed.
-The installer reuses an existing Entware installation and adds ffmpeg if
-it is missing. The first setup needs internet access to GitHub and Entware.
+Timelapse uses the bundled FFmpeg 9.0.3 renderer with JPEG input and H.264 MP4 output.
+Existing installations keep their general-purpose Entware FFmpeg and custom renderer paths.
 The factory CFS firmware, root access, SSH and Git remain prerequisites.
 
 Existing verified Guilouz links are migrated to this checkout. The installer
@@ -137,7 +137,9 @@ configured Klipper-Backup installation.
 ## Scope and testing
 
 Fresh setup verifies the bundled Moonraker, Nginx and Fluidd archives.
-Entware uses a local package feed for FFmpeg, SFTP and optional backup tools.
+The local feed supplies Entware, SFTP and optional backup tools.
+Fresh setup includes Nginx 1.30.9, Moonraker v0.11.0-41 and Fluidd 1.39.0.
+Updating the checkout alone does not replace a running web stack.
 The K1 Python 3.8 runtime and 250 MiB free storage are required.
 Existing installations are preserved. The service is intended for a trusted local
 network. Do not expose the printer to the internet.

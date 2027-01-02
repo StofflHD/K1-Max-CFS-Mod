@@ -26,7 +26,7 @@ MODULES = {
 TIMELAPSE = """[timelapse]
 output_path: /usr/data/printer_data/timelapse/
 frame_path: /usr/data/printer_data/frames/
-ffmpeg_binary_path: /opt/bin/ffmpeg
+ffmpeg_binary_path: /usr/data/K1-Max-CFS-Mod/packages/ffmpeg
 snapshoturl: http://localhost:8080/?action=snapshot
 """
 FONT = "ft2font.cpython-38-mipsel-linux-gnu.so"
@@ -44,6 +44,17 @@ def disable(api, text, title):
     body = api.section(text, title)
     return api.replace(text, title, "".join("# " + line if line.strip() else line
                                             for line in body.splitlines(True)))
+
+
+def timelapse_renderer(api, text):
+    """Migrate only the stock renderer path, retaining custom settings."""
+    title = "[timelapse]"
+    if not api.sections(text, title):
+        return text
+    body = api.section(text, title)
+    body = re.sub(r"(?m)^([ \t]*ffmpeg_binary_path[ \t]*[:=][ \t]*)/opt/bin/ffmpeg([ \t]*)$",
+                  r"\1/usr/data/K1-Max-CFS-Mod/packages/ffmpeg\2", body)
+    return api.replace(text, title, body)
 
 
 def add_profile(api, files):
@@ -94,6 +105,7 @@ def add_profile(api, files):
         api.require(not api.sections(printer, title), "Conflicting section: " + title)
     if not api.sections(moon, "[timelapse]"):
         moon = moon.rstrip() + "\n\n" + TIMELAPSE
+    moon = timelapse_renderer(api, moon)
     files[api.PRINTER] = printer.encode()
     files[api.MACROS] = macros.encode()
     files[api.MOON] = moon.encode()

@@ -412,6 +412,9 @@ def sync_moonraker_baseline(record, current):
     protected = fingerprint(expected.encode()) != record["installed"]
     if protected:
         expected = extensions.protect_fluidd(sys.modules[__name__], expected)
+    renderer = fingerprint(expected.encode()) != record["installed"]
+    if renderer:
+        expected = extensions.timelapse_renderer(sys.modules[__name__], expected)
     require(fingerprint(expected.encode()) == record["installed"],
             "Moonraker configuration differs from the managed baseline.")
     live = current.decode()
@@ -448,6 +451,8 @@ def sync_moonraker_baseline(record, current):
         reproduced = reproduced.rstrip() + "\n\n" + extensions.TIMELAPSE
     if protected:
         reproduced = extensions.protect_fluidd(sys.modules[__name__], reproduced)
+    if renderer:
+        reproduced = extensions.timelapse_renderer(sys.modules[__name__], reproduced)
     require(reproduced == live, "Cannot safely merge the modified Moonraker configuration.")
     return restored.encode()
 
@@ -560,7 +565,7 @@ def status():
         target = CFG / "Helper-Script" / name
         active = PRINTER.is_file() and sections(read(PRINTER), "[include Helper-Script/%s]" % name)
         print("  %-36s %s" % (name, "configured" if active and target.is_file() else "missing"))
-    for name, target in (("Entware", ROOT / "opt/bin/opkg"), ("ffmpeg", ROOT / "opt/bin/ffmpeg")):
+    for name, target in (("Entware", ROOT / "opt/bin/opkg"), ("Timelapse ffmpeg", REPO / "packages/ffmpeg")):
         print("  %-36s %s" % (name, "present" if target.is_file() else "missing"))
 
 

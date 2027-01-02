@@ -1,0 +1,24 @@
+#!/bin/bash
+d=/tmp/k1-up
+export PATH="$d/gcc/usr/bin:$PATH"
+export LD_LIBRARY_PATH="$d/gcc/usr/lib/x86_64-linux-gnu"
+opts=(-mips32r2 -mfp64 -mnan=2008 -mhard-float -fno-pie -mno-plt -I"$d/include" -I"$d/old/usr/mipsel-linux-gnu/include")
+case " $* " in
+*' -c '*|*' -E '*|*' -S '*|*' -v '*|*' --version '*) ;;
+*) opts+=(-no-pie -nostdlib -Wl,--hash-style=sysv -Wl,--dynamic-linker=/lib/ld-linux-mipsn8.so.1 "$d/init.o" "$d/stat.o" -L"$d/root/lib" -L"$d/root/usr/lib" -Wl,-rpath-link,"$d/root/lib");;
+esac
+args=()
+for arg in "$@"; do
+ case "$arg" in
+ -lcrypt|-lpcre|-lz|-latomic) arg="-l:lib${arg:2}.so.1";;
+ -ldl) arg=-l:libdl.so.2;;
+ -lm) arg=-l:libm.so.6;;
+ -lpthread|-lrt) arg="-l:lib${arg:2}.so.0";;
+ esac
+ args+=("$arg")
+done
+case " $* " in
+*' -c '*|*' -E '*|*' -S '*|*' -v '*|*' --version '*) ;;
+*) args+=(-l:libc.so.6 -l:libgcc_s.so.1);;
+esac
+exec "$d/gcc/usr/bin/mipsel-linux-gnu-gcc-14" "${opts[@]}" "${args[@]}"

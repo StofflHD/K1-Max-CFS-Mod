@@ -62,20 +62,17 @@ def prepare(api):
     if opt.exists():
         opt.rmdir()
     opt.symlink_to(api.DATA / "opt", target_is_directory=True)
-    install_packages(api, "entware-opt", "openssh-sftp-server", "ffmpeg")
+    install_packages(api, "entware-opt", "openssh-sftp-server")
     api.require((opt / "etc/init.d/rc.unslung").is_file(), "Missing Entware startup script.")
-    api.require((opt / "bin/ffmpeg").is_file(), "Missing ffmpeg after Entware installation.")
     api.write(api.ROOT / "etc/profile.d/entware.sh", b'export PATH="/opt/bin:/opt/sbin:$PATH"\n')
     api.write(api.ROOT / "etc/init.d/S50unslung", b'#!/bin/sh\nexec /opt/etc/init.d/rc.unslung "$1"\n', 0o755)
     sftp = api.ROOT / "usr/libexec/sftp-server"
     if not sftp.exists() and not sftp.is_symlink() and (opt / "libexec/sftp-server").is_file():
         api.write(sftp, Path("/opt/libexec/sftp-server"))
-    print("Entware and ffmpeg installed.")
+    print("Entware installed.")
 
 
 def ensure_ffmpeg(api):
     prepare(api)
-    if not (api.ROOT / "opt/bin/ffmpeg").is_file():
-        api.require(not api.TEST, "ffmpeg installation disabled in test mode.")
-        install_packages(api, "ffmpeg")
-    api.require((api.ROOT / "opt/bin/ffmpeg").is_file(), "Entware ffmpeg is required for rendering.")
+    renderer = package("ffmpeg")
+    api.require(api.TEST or os.access(renderer, os.X_OK), "The bundled Timelapse renderer is not executable.")

@@ -40,7 +40,7 @@ def check_stack():
     require((CFG / "box.cfg").is_file() and (CFG / "printer.cfg").is_file(),
             "Official CFS firmware required.")
     require((ROOT / "usr/lib/python3.8").is_dir(), "K1 Python 3.8 runtime required.")
-    for name in PACKAGES:
+    for name in (*PACKAGES, "ffmpeg"):
         package(name)
     destinations = {
         CFG / "moonraker.conf": REPO / "files/moonraker/moonraker.conf",

@@ -114,30 +114,6 @@ SHA256sum: b5ad5359a2e9f49c8221d0e3f85ea8e27de6f3d9604b2cd2efd624e4158ad960
 Description: Helper package to upgrade Entware for future usage. Currently used to upgrade
  armv7soft (2.3.36) to the new codebase.
 
-Package: ffmpeg
-Version: 9.0.1-2
-Depends: libc, libssp, librt, libpthread, libatomic, libffmpeg
-Provides: ffmpeg-any
-License: LGPL-2.1-or-later GPL-2.0-or-later LGPL-3.0-or-later GPL-3.0-or-later
-Section: multimedia
-URL: https://ffmpeg.org/
-CPE-ID: cpe:/a:ffmpeg:ffmpeg
-Architecture: mipsel-3.4
-Installed-Size: 409600
-Filename: ffmpeg_9.0.1-2_mipsel-3.4.ipk
-Size: 176594
-SHA256sum: 6681e817a66836b1f901248f417f4becdf4bc9febc9d9a017b8215269d6f0cf5
-Description: FFmpeg is a a software package that can record, convert and stream digital
- audio and video in numerous formats.
- 
- FFmpeg licensing / patent issues are complex. It is the responsibility of the
- user to understand any requirements in this regard with its usage. See:
- https://ffmpeg.org/legal.html for further information.
- 
- Patented codecs and technologies are available when CONFIG_BUILD_PATENTED=y.
- .
- This package contains the FFmpeg command line tool.
-
 Package: findutils
 Version: 4.10.0-1
 Depends: libc, libssp, librt, libpthread
@@ -284,31 +260,6 @@ Size: 333200
 SHA256sum: d9388bd8c7f74178ed8615c2669f79ce16142de7096ae7a8c587f6a453dc592d
 Description: A client-side URL transfer library
 
-Package: libffmpeg
-Version: 9.0.1-2
-Depends: libc, libssp, librt, libpthread, libatomic, libpthread, zlib, libbz2, libmbedtls, libopus, shine, libx264
-Provides: libffmpeg-any, libffmpeg-full, libffmpeg-audio-dec
-License: LGPL-2.1-or-later GPL-2.0-or-later LGPL-3.0-or-later GPL-3.0-or-later
-Section: libs
-URL: https://ffmpeg.org/
-CPE-ID: cpe:/a:ffmpeg:ffmpeg
-Architecture: mipsel-3.4
-Installed-Size: 18432000
-Filename: libffmpeg_9.0.1-2_mipsel-3.4.ipk
-Size: 8167500
-SHA256sum: 15a59351d58f8e046dbdd0e23940843f6227953ae8364006e69ff868a529a53d
-Description: FFmpeg is a a software package that can record, convert and stream digital
- audio and video in numerous formats.
- 
- FFmpeg licensing / patent issues are complex. It is the responsibility of the
- user to understand any requirements in this regard with its usage. See:
- https://ffmpeg.org/legal.html for further information.
- 
- Patented codecs and technologies are available when CONFIG_BUILD_PATENTED=y.
- .
- This package contains the FFmpeg shared libraries, built according to
- the "FFmpeg configuration" menu (full-featured by default).
-
 Package: libgcc
 Version: 8.4.0-12
 Provides: libgcc-any
@@ -335,23 +286,6 @@ Filename: libiconv-full_1.18-1_mipsel-3.4.ipk
 Size: 676897
 SHA256sum: 1b2a673eb41afb64f12f8eab89f460e5b48692b120883a2b2160148beecd568d
 Description: Character set conversion library
-
-Package: libmbedtls
-Version: 3.6.7-1a
-Depends: libc, libssp, librt, libpthread
-Provides: libmbedtls-any
-License: GPL-2.0-or-later
-Section: libs
-URL: https://www.trustedfirmware.org/projects/mbed-tls/
-CPE-ID: cpe:/a:arm:mbed_tls
-Architecture: mipsel-3.4
-Installed-Size: 634880
-Filename: libmbedtls_3.6.7-1a_mipsel-3.4.ipk
-Size: 302278
-SHA256sum: d86f4ada51b4ee442f5f602becf8612d68a5defaeb85368bc33c04f418d39b62
-Description: The aim of the mbedtls project is to provide a quality, open-source
- cryptographic library written in C and targeted at embedded systems.
- This package contains the mbedtls library.
 
 Package: libncurses
 Version: 6.6.20260801-4a
@@ -415,23 +349,6 @@ Description: The OpenSSL Project is a collaborative effort to develop a robust,
  Transport Layer Security (TLS) protocol as well as a full-strength
  general-purpose cryptography library.
  This package contains the OpenSSL shared libraries, needed by other programs.
-
-Package: libopus
-Version: 1.5.2-1
-Depends: libc, libssp, librt, libpthread
-Provides: libopus-any
-License: BSD-3-Clause
-Section: libs
-URL: https://opus-codec.org
-CPE-ID: cpe:/a:opus-codec:opus
-Architecture: mipsel-3.4
-Installed-Size: 399360
-Filename: libopus_1.5.2-1_mipsel-3.4.ipk
-Size: 228618
-SHA256sum: 4237b144e623c102e4e9b96418e33f0a319ed05ff2cadbd18f21170fede1ef9e
-Description: Opus is a totally open, royalty-free, highly versatile audio codec. Opus is
- unmatched for interactive speech and music transmission over the Internet, but
- is also intended for storage and streaming applications.
 
 Package: libpcre2
 Version: 10.49-2
@@ -537,21 +454,6 @@ Size: 374443
 SHA256sum: 5e1c6a59222ed9bc65a9a55f7f48aaba53655b53f4f9e3f36d5845bb101dcddc
 Description: GNU Standard C++ Library v3
 
-Package: libx264
-Version: 2025.09.10~0480cb05-1
-Depends: libc, libssp, librt, libpthread, libpthread
-Provides: libx264-any
-License: GPL-2.0-or-later
-Section: libs
-URL: https://www.videolan.org/developers/x264.html
-Architecture: mipsel-3.4
-Installed-Size: 1894400
-Filename: libx264_2025.09.10~0480cb05-1_mipsel-3.4.ipk
-Size: 894592
-SHA256sum: 1688b822ed25e799c49a5a92e53db3033e1bdfbeacd86660f9678accab1f6120
-Description: x264 is a free software library for encoding
- video streams into the H.264/MPEG-4 AVC compression format.
-
 Package: libzstd
 Version: 1.5.7-1
 Depends: libc, libssp, librt, libpthread
@@ -635,23 +537,6 @@ Description: rsync is a program that allows files to be copied to and from remot
  
  The rsync remote-update protocol allows rsync to transfer just the differences
  between two sets of files across the network link.
-
-Package: shine
-Version: 3.1.1-2
-Depends: libc, libssp, librt, libpthread
-Provides: shine-any
-License: GPL-2.0
-Section: sound
-URL: https://github.com/toots/shine
-Architecture: mipsel-3.4
-Installed-Size: 61440
-Filename: shine_3.1.1-2_mipsel-3.4.ipk
-Size: 31954
-SHA256sum: b529ae2c497dc0aaaa97b7b775369f5ad2f58fcce59ffc2844300c52cb3fa195
-Description: savonet/shine is a blazing fast mp3 encoding library implemented in fixed-point
- arithmetic. The library can thus be used to perform super fast mp3 encoding on
- architectures without a FPU, such as armel, etc.. It is also, however, also
- super fast on architectures with a FPU!
 
 Package: terminfo
 Version: 6.6.20260801-4a

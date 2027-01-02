@@ -211,6 +211,17 @@ gcode:
         self.command("uninstall")
         self.assertEqual(original, self.files())
 
+    def test_timelapse_renderer(self):
+        original = self.moon.read_text() + "\n[timelapse]\nffmpeg_binary_path: /opt/bin/ffmpeg\n"
+        self.moon.write_text(original)
+        self.command("install")
+        self.assertIn("ffmpeg_binary_path: /usr/data/K1-Max-CFS-Mod/packages/ffmpeg", self.moon.read_text())
+        self.command("uninstall")
+        self.assertEqual(self.moon.read_text(), original)
+        self.moon.write_text(original.replace("/opt/bin/ffmpeg", "/custom/ffmpeg"))
+        self.command("install")
+        self.assertIn("ffmpeg_binary_path: /custom/ffmpeg", self.moon.read_text())
+
     def test_fluidd_logos(self):
         folder = self.root / "usr/data/fluidd"
         folder.mkdir()
