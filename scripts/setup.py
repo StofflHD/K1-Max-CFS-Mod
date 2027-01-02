@@ -194,7 +194,7 @@ def plan(args, fresh=False):
     if args.backup:
         options.add("klipper_backup.cfg")
         from bootstrap import backup_settings
-        backup_settings()
+        backup_settings(supplied=getattr(args, "backup_input", None))
         require(not (CFG / ".git").exists(), "Existing configuration Git directory. Review before enabling backup.")
     updated = printer(read(PRINTER), options)
     files = {PRINTER: updated.encode(), MACROS: macros(read(MACROS)).encode(),
@@ -568,7 +568,14 @@ def main():
     parser.add_argument("action", choices=("status", "install", "uninstall", "check", "verify", "logos"))
     for flag in ("ssh", "backup", "timezone", "helixscreen", "no-restart", "fresh"):
         parser.add_argument("--" + flag, action="store_true")
+    parser.add_argument("--backup-stdin", action="store_true")
     args = parser.parse_args()
+    args.backup_input = None
+    if args.backup_stdin:
+        require(args.backup and args.fresh and args.action == "install",
+                "Use --backup-stdin only with install --fresh --backup.")
+        args.backup_input = sys.stdin.buffer.read(65537)
+        require(0 < len(args.backup_input) <= 65536, "Invalid private backup profile size.")
     if args.action == "status":
         status()
         return
@@ -586,7 +593,7 @@ def main():
             return
         if args.backup:
             from bootstrap import backup_setup, backup_settings
-            backup_setup(backup_settings(prompt=True))
+            backup_setup(backup_settings(prompt=True, supplied=args.backup_input))
         entware.ensure_ffmpeg(sys.modules[__name__])
         install_stack()
         wait_ready()
@@ -622,7 +629,7 @@ def main():
         verify_managed(load_state(), allow_fluidd_update=True)
         if args.backup:
             from bootstrap import backup_setup, backup_settings
-            backup_setup(backup_settings(prompt=True))
+            backup_setup(backup_settings(prompt=True, supplied=args.backup_input))
         entware.ensure_ffmpeg(sys.modules[__name__])
     apply(files, restart=not args.no_restart)
 

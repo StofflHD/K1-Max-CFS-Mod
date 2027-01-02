@@ -80,12 +80,14 @@ def install_stack():
     print("Stack installed. Check Fluidd on port 4408 and Klipper Ready before continuing.")
 
 
-def backup_settings(prompt=False):
+def backup_settings(prompt=False, supplied=None):
     """Reuse the local profile or collect new credentials only on an interactive install."""
     env = DATA / "klipper-backup/.env"
     require(not env.is_symlink(), "Refusing linked backup credentials.")
     if env.is_file():
         text = env.read_text()
+    elif supplied is not None:
+        text = supplied.decode("utf-8")
     else:
         text = (REPO / "scripts/klipper-backup.env.example").read_text()
         if not prompt:

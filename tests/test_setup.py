@@ -317,10 +317,12 @@ gcode:
         with patch.multiple(bootstrap, DATA=data, CFG=self.cfg, TEST=False), \
                 patch.object(bootstrap, "check_git"), patch.object(setup.entware, "prepare"), \
                 patch.object(setup.entware, "install_packages") as packages:
-            bootstrap.backup_setup(settings)
+            self.assertEqual(bootstrap.backup_settings(supplied=settings), settings)
+            bootstrap.backup_setup(bootstrap.backup_settings(supplied=settings))
             self.assertIn("flock", packages.call_args.args)
             self.assertEqual(env.read_bytes(), settings)
             self.assertTrue((env.parent / "script.sh").is_file())
+            self.assertEqual(bootstrap.backup_settings(supplied=b"replacement"), settings)
             bootstrap.backup_setup(b"replacement")
             self.assertEqual(env.read_bytes(), settings)
         self.command("install", "--backup")
