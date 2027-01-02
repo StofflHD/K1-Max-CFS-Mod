@@ -88,7 +88,7 @@ def backup_setup():
     import entware
     import setup
     entware.prepare(setup)
-    entware.install_packages(setup, "bash", "rsync", "jq", "curl", "coreutils-readlink")
+    entware.install_packages(setup, "bash", "rsync", "jq", "curl", "coreutils-readlink", "flock")
     if not folder.exists():
         with tempfile.TemporaryDirectory(dir=str(DATA)) as temp:
             stage = Path(temp) / "backup"

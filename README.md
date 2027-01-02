@@ -94,7 +94,7 @@ update entries remain intact.
   restarts while this setting is changed.
 - **Europe/Berlin** changes the timezone. Restart the printer to apply it fully.
 - **Klipper-Backup** is separate from the local recovery copy. Option 4
-  prepares the optional GitHub uploader using Entware. Set your own private
+  prepares the optional GitHub uploader using Entware, including util-linux flock. Set your own private
   destination and credentials locally in `/usr/data/klipper-backup/.env`
   and review the files to be uploaded before enabling backup in option 3.
   An existing backup include is preserved. No token is requested by the menu.

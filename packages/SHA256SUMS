@@ -1,13 +1,13 @@
-12055d8484b1c5195a5b80c79d6a5e51e308c2d4bb68f110b0a6595d75369ec1  entware/Packages
 8359ced625febdcbd284737388e878aa0078ec6ab46b336bb5d546290a91350f  entware/bash_5.3-5_mipsel-3.4.ipk
 2b59fb803ede1b9bf4638d5522f469cb6e5a82da564331cf818bd69b7544372a  entware/ca-bundle_20260816-2_all.ipk
-92dc92503bff55db0a222ad034f079e7a6b5d76a87937805de983752d6f72fff  entware/coreutils-readlink_9.11-1_mipsel-3.4.ipk
 33822e467164f58c35ee13fbc34501e060dd643fa18ec0ec6d6301bad326c8ef  entware/coreutils_9.11-1_mipsel-3.4.ipk
+92dc92503bff55db0a222ad034f079e7a6b5d76a87937805de983752d6f72fff  entware/coreutils-readlink_9.11-1_mipsel-3.4.ipk
 c574651cac742b5e291a001c7c246e3cdb98a580f210b8bd3874d8868b99be5a  entware/curl_8.23.0-1_mipsel-3.4.ipk
 72a889d2cc80d28e343055e8e2a0bb750662df9c7e905d7375c7f897af28028f  entware/entware-opt_227000-3_all.ipk
 83055f1d64b64121aadee7f762d49607b508fb9e8b46b1f4e4a2ea2436bb8aeb  entware/entware-release_2026.11-1_all.ipk
 b5ad5359a2e9f49c8221d0e3f85ea8e27de6f3d9604b2cd2efd624e4158ad960  entware/entware-upgrade_1.0-1_all.ipk
 cac0989844c83a169bfb77feb0b2c9b8f3c5a572552989b3c18a7616f332ab6b  entware/findutils_4.10.0-1_mipsel-3.4.ipk
+d5b65ff3649d6c23923522e0246d3440dcc894e710c51ab146451a6702ecd37e  entware/flock_2.42.2-1_mipsel-3.4.ipk
 fb910a8fcd8abe5738bfcce6c89b455360efa41c42571bcbc221b9f62c1aecd4  entware/grep_3.12-2_mipsel-3.4.ipk
 ddc64a738e64776beb1886a23db527c40862c92a1354ec017726593f942dbdb8  entware/jq_1.8.2-1_mipsel-3.4.ipk
 95d2058bb4eb436e05243f887a566f5ee5efd477da410f017b5db29a5a6287cc  entware/libacl_2.4.0-1_mipsel-3.4.ipk
@@ -33,6 +33,7 @@ e25d978c298ef4834abe4de9d4e66faffc331107832ad214e7a0c9d8b99ca1bf  entware/libzst
 b15d61ae569d36687853e6cd6605e105c3d14b72aaf8a581c790237054521cdd  entware/locales_2.27-9_mipsel-3.4.ipk
 bcf299782dff65a8330f5594a2160fc41d4db135281076471f32957dcfd24243  entware/openssh-sftp-server_10.6_p1-2_mipsel-3.4.ipk
 3b0b986a7cf00c79a89afc12bc3cf364e691ae8b96efdd8fddc9bcd69f41f367  entware/opkg_2025.11.05~80503d94-1_mipsel-3.4.ipk
+b4c0d347e8bddab75e007c2faa14e0fe59be7d6809978a5ffd3b7618bbc5f9fb  entware/Packages
 195c4434ec85008f3bcf83bda1095c2bd1118cf7489a363e8d497f64fb3416c8  entware/rsync_3.5.1-1_mipsel-3.4.ipk
 6d151d0c672192178bd8180eea537cf2b3f713391623e639bd8f70b427b23314  entware/terminfo_6.6.20260801-4a_mipsel-3.4.ipk
 e0a35204c1bea9e8ee024fce28eb318735ca0f7dbd4d4f81488cce02fcc3f6f3  entware/zlib_2.3.3-2_mipsel-3.4.ipk

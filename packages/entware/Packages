@@ -609,3 +609,19 @@ Size: 22102
 SHA256sum: 32592d26b85075ab8658e20c2113b104cb56c7af4228123caccfa6a811619757
 Description: Zone Information (Europe)
 
+Package: flock
+Version: 2.42.2-1
+Depends: libc, libssp, librt, libpthread, librt
+Provides: flock-any
+Alternatives: 200:/opt/bin/flock:/opt/bin/util-linux-flock
+License: MIT
+Section: utils
+URL: https://www.kernel.org/pub/linux/utils/util-linux/
+CPE-ID: cpe:/a:kernel:util-linux
+Architecture: mipsel-3.4
+Installed-Size: 40960
+Filename: flock_2.42.2-1_mipsel-3.4.ipk
+Size: 15962
+SHA256sum: d5b65ff3649d6c23923522e0246d3440dcc894e710c51ab146451a6702ecd37e
+Description: manages flock locks from within shell scripts or the command line
+

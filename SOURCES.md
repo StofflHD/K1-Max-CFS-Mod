@@ -17,7 +17,7 @@ Guilouz or the other upstream maintainers.
   inputs before path and configuration edits. The nozzle fan bytecode
   and MIPS ft2font module are unchanged upstream binaries. The local
   backup implementation stores private archives outside the config tree.
-- [Entware](https://bin.entware.net/mipselsf-k3.4/) supplies opkg. The bootstrap checks the opkg binary hash and uses 40 verified packages from the bundled MIPS feed. Existing Entware installations are reused.
+- [Entware](https://bin.entware.net/mipselsf-k3.4/) supplies opkg. The bootstrap checks the opkg binary hash and uses 41 verified packages from the bundled MIPS feed. Existing Entware installations are reused.
 - [cmtergomes CFS KAMP](https://github.com/cmtergomes/Creality-K1-CFS-KAMP/tree/d11eb78bf0a6fffe4731626af265923ce983414e)
   supplies the adaptive start sequence. The verified original SHA-256 is
   `ea1648384a08fc06c9949e5ab2da9c6798ca40b87baaf24cf24d5c5c2c29d983`.
