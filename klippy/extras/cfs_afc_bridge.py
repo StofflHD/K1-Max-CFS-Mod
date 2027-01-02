@@ -107,6 +107,7 @@ class CfsAfcBridge(object):
         # After load/unload, set the nozzle back to the target it had
         # before (0 = heater off again). False keeps the flush temperature.
         self.restore_temp = config.getboolean("restore_temp", True)
+        self.start_slot = None
         self.box = None
         self.sensor = None
         self.print_stats = None
@@ -163,6 +164,8 @@ class CfsAfcBridge(object):
                              cmd)
         gcode.register_command("CFS_AFC_STATUS", self._cmd_status,
                                desc="Show what the CFS AFC bridge publishes")
+        gcode.register_command("CFS_VERIFY_START", self._cmd_verify_start,
+                               desc="Verify the loaded CFS slot before purging")
         gcode.register_command("CFS_PRECHECK_FILAMENT",
                                self._cmd_precheck_filament,
                                desc="Abort the print start if the selected "
@@ -693,6 +696,18 @@ class CfsAfcBridge(object):
         slot = _clean(gcmd.get("SLOT", "")).upper()
         if slot:
             return slot if LANE_RE.match(slot) else None
+        sd = self.printer.lookup_object("virtual_sdcard", None)
+        if sd is not None and getattr(sd, "current_file", None) is not None:
+            # Creality reads the first standalone T command from the print file.
+            # box.t_command can still refer to the previous selection here.
+            tool = sd.get_first_Tn(sd.current_file.name)
+            if tool:
+                matches = [lane for lane, tools in self._tool_map().items()
+                           if tool in tools]
+                if len(matches) != 1 or not LANE_RE.fullmatch(matches[0]):
+                    raise gcmd.error("CFS: ungueltige Werkzeugzuordnung fuer " + tool)
+                gcmd.respond_info("CFS: Startwerkzeug %s -> %s" % (tool, matches[0]))
+                return matches[0]
         tcmd = _clean(box.get("t_command", ""))
         m = re.match(r"T(\d+)$", tcmd)
         if not m:
@@ -705,6 +720,7 @@ class CfsAfcBridge(object):
         return _slot_name(n // 4 + 1, n % 4)
 
     def _cmd_precheck_filament(self, gcmd):
+        self.start_slot = None
         # Read-only guard for START_PRINT: abort early if the selected slot is
         # empty, instead of failing minutes later during material loading.
         # Fail-open: if anything is unclear, let the print proceed (the CFS
@@ -737,7 +753,21 @@ class CfsAfcBridge(object):
             raise gcmd.error(
                 "CFS: Slot %s ist leer. Spule einlegen oder im Slicer einen "
                 "anderen Slot waehlen." % slot)
+        self.start_slot = slot
+        self._set_message("Startslot %s bereit" % slot)
         gcmd.respond_info("CFS Vorabpruefung: %s hat Filament" % slot)
+
+    def _cmd_verify_start(self, gcmd):
+        expected = self.start_slot
+        self.start_slot = None
+        if expected is None:
+            return
+        loaded = self._build(self._now())["AFC"]["current_lane"]
+        if loaded != expected:
+            msg = "CFS: Startslot %s erwartet, geladen: %s" % (expected, loaded or "unbekannt")
+            self._set_message(msg, "error")
+            raise gcmd.error(msg)
+        gcmd.respond_info("CFS: Startslot %s bestaetigt" % expected)
 
     def _cmd_status(self, gcmd):
         snap = self._build(self.printer.get_reactor().monotonic())

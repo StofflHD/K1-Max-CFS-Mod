@@ -54,6 +54,37 @@ gcode:
     def files(self):
         return {p: p.read_bytes() for p in self.cfg.rglob("*") if p.is_file()}
 
+    def test_cfs_start_tool(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        sys.path.insert(0, str(REPO / "klippy/extras"))
+        import cfs_afc_bridge as bridge
+        mapping = self.root / "tn_data.json"
+        mapping.write_text(json.dumps({"tnn_map": {"T1D": "T1C"}}))
+        sd = SimpleNamespace(current_file=SimpleNamespace(name="job.gcode"),
+                             get_first_Tn=lambda path: "T3")
+        obj = bridge.CfsAfcBridge.__new__(bridge.CfsAfcBridge)
+        obj.printer = SimpleNamespace(lookup_object=lambda name, default: sd)
+        obj.tn_cache = (None, {})
+        obj._now = lambda: 0
+        box = {"enable": 1, "t_command": "T1"}
+        obj.box = SimpleNamespace(get_status=lambda t: box)
+        cmd = Mock()
+        cmd.get.return_value = ""
+        cmd.error = ValueError
+        with patch.object(bridge, "TN_DATA_PATHS", [str(mapping)]):
+            obj._build = lambda t: {"lane:T1C": {"load": True}, "AFC": {"current_lane": "T1D"}}
+            obj._cmd_precheck_filament(cmd)
+            self.assertEqual(obj.start_slot, "T1C")
+            with self.assertRaisesRegex(ValueError, "T1C.*T1D"):
+                obj._cmd_verify_start(cmd)
+            obj._build = lambda t: {"lane:T1C": {"load": False}}
+            with self.assertRaisesRegex(ValueError, "T1C ist leer"):
+                obj._cmd_precheck_filament(cmd)
+            self.assertIsNone(obj.start_slot)
+            cmd.get.return_value = "T1A"
+            self.assertEqual(obj._precheck_target(cmd, box), "T1A")
+
     def test_complete_cycle(self):
         original = self.files()
         self.assertIn("Preflight passed", self.command("check"))
